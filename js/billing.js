@@ -33,7 +33,7 @@
   function refreshOwned() {
     if (!store) return;
     var owned = PRODUCTS.some(function (id) { return store.owned(id); });
-    setPremium(owned);
+    setPremium(owned || !!window.Store.load().promo);
   }
 
   function price(id) {
