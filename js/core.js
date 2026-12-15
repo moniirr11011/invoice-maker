@@ -109,6 +109,7 @@
     var shipping = round(Math.max(0, num(doc.shipping)), dec);
     var total = round(subtotal - discount + taxTotal + shipping, dec);
     var paid = round(Math.max(0, paidAmount(doc)), dec);
+    if (doc.status === 'paid' && doc.type !== 'estimate' && paid < total) paid = total; // marked paid in full
     var balance = round(total - paid, dec);
 
     return { lines: lines.map(function (l) { return l.net; }), lineDetail: lines, subtotal: subtotal, itemDiscounts: itemDiscounts,

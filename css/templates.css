@@ -101,8 +101,11 @@
 .inv .sig img { max-width: 190px; max-height: 70px; display: block; margin: 0 auto; }
 .inv .sigline { border-top: 1.5px solid #374151; margin-top: 2px; }
 .inv .signame { font-size: 11px; color: #6B7280; margin-top: 4px; }
-.inv .stamp { position: absolute; top: 360px; right: 80px; transform: rotate(-14deg); color: #16A34A; border: 5px solid #16A34A;
-  font-weight: 900; font-size: 44px; letter-spacing: .12em; padding: 2px 20px; border-radius: 10px; opacity: .72; z-index: 3 !important; }
+.inv .lower { position: relative; }
+.inv .stamp { position: absolute !important; left: 36%; top: 8px; transform: rotate(-12deg); color: #16A34A; border: 3px solid #16A34A;
+  font-weight: 900; font-size: 26px; line-height: 1; letter-spacing: .14em; padding: 6px 14px 5px 17px; border-radius: 8px; opacity: .78;
+  z-index: 3 !important; white-space: nowrap; background: rgba(255,255,255,.35); text-align: center; }
+.inv .stamp small { display: block; font-size: 9.5px; letter-spacing: .06em; font-weight: 700; margin-top: 3px; }
 .inv .thanks { margin-top: 34px; text-align: center; color: var(--p); font-weight: 700; font-style: italic; font-size: 13px; }
 .inv .madewith { position: absolute !important; left: 0; right: 0; bottom: 22px; text-align: center; font-size: 10px; color: #9CA3AF; }
 .inv.D-chevron .madewith, .inv.D-wave .madewith { bottom: 74px; }
