@@ -1,5 +1,5 @@
 /* Offline cache for the web version. Bump VERSION when files change. */
-const VERSION = 'invoice-maker-v2';
+const VERSION = 'invoice-maker-v3';
 const FILES = ['./', 'index.html', 'privacy.html', 'css/app.css', 'css/templates.css', 'js/templates.js', 'vendor/html2canvas.min.js', 'js/core.js', 'js/store.js', 'js/pdf.js', 'js/billing.js', 'js/app.js',
   'vendor/jspdf.umd.min.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });

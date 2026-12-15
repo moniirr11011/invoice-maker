@@ -117,3 +117,97 @@
 /* Scaled preview wrapper */
 .page-scale { transform-origin: top left; }
 .page-frame { overflow: hidden; background: #fff; box-shadow: 0 4px 18px rgba(17,24,39,.12); border-radius: 4px; position: relative; }
+
+/* ---------- Extra layouts ---------- */
+/* S: side panel */
+.inv.L-S { padding: 0 !important; display: flex; align-items: stretch; }
+.inv.L-S::before { display: none !important; }
+.inv.L-S .sidepanel { width: 250px; flex: none; background: var(--p); color: #fff; padding: 44px 26px 60px; min-height: 1123px; }
+.inv.L-S .sidepanel .logo { background: #fff; padding: 5px; border-radius: 8px; margin-bottom: 14px; }
+.inv.L-S .sidepanel .bizname { color: #fff; font-size: calc(20px * var(--kp)); }
+.inv.L-S .sidepanel .bizinfo, .inv.L-S .sidepanel .clinfo { color: rgba(255,255,255,.82); }
+.inv.L-S .sidepanel .lbl { color: var(--pm); }
+.inv.L-S .sidepanel .clname { color: #fff; }
+.inv.L-S .sp-sec { margin-top: 26px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,.25); }
+.inv.L-S .sidepanel .meta { width: 100%; }
+.inv.L-S .sidepanel .meta td { padding: 3px 0; color: #fff; }
+.inv.L-S .sidepanel .meta td:first-child { text-align: left; color: rgba(255,255,255,.7); }
+.inv.L-S .sidepanel .paybox { max-width: none; color: rgba(255,255,255,.9); }
+.inv.L-S .mainp { flex: 1; min-width: 0; padding: 44px 40px 80px 34px; position: relative; }
+.inv.L-S .mainp .ttl { text-align: left; margin-bottom: 34px; }
+.inv.L-S .totals { width: 270px; }
+.inv.L-S .stamp { left: 4%; }
+.inv.L-S .items .c-desc { width: 40%; }
+.inv.L-S .madewith, .inv.L-S .thanks { display: none; }
+
+/* K: dark page */
+.inv.L-K { background: #111827; color: #E5E7EB; }
+.inv.L-K .bizname, .inv.L-K .clname, .inv.L-K .meta td:last-child, .inv.L-K .items .c-amt, .inv.L-K .totals .tr span:last-child { color: #fff; }
+.inv.L-K .bizinfo, .inv.L-K .clinfo, .inv.L-K .meta td:first-child, .inv.L-K .totals .tr span:first-child, .inv.L-K .notes, .inv.L-K .paybox, .inv.L-K .items .idesc, .inv.L-K .items .unit { color: #9CA3AF; }
+.inv.L-K .ttl, .inv.L-K .lbl, .inv.L-K .thanks { color: var(--s); }
+.inv.L-K .items td { border-bottom-color: #1F2937; }
+.inv.L-K.T-stripe .items tbody tr:nth-child(even) td { background: #1A2233; }
+.inv.L-K .items th { background: var(--s) !important; color: #0B1020 !important; }
+.inv.L-K .totals .total { background: var(--s); color: #0B1020; }
+.inv.L-K .totals .total span { color: #0B1020 !important; }
+.inv.L-K .totals .due { border-top-color: var(--s); }
+.inv.L-K .totals .due span { color: var(--s) !important; }
+.inv.L-K .sig, .inv.L-K .signame { color: #E5E7EB; }
+.inv.L-K .sigline { border-top-color: #9CA3AF; }
+.inv.L-K .sig img { background: #fff; border-radius: 6px; padding: 4px; }
+.inv.L-K .stamp { background: transparent; color: #4ADE80; border-color: #4ADE80; }
+.inv.L-K .logo { background: #fff; padding: 4px; border-radius: 6px; }
+
+/* Q: cards */
+.inv.L-Q .qcard { background: #fff; border: 1px solid #E5E7EB; border-radius: 12px; padding: 14px 16px; flex: 1; box-shadow: 0 2px 8px rgba(17,24,39,.05); }
+.inv.L-Q .qcard .meta { width: 100%; }
+.inv.L-Q .qcard .meta td:first-child { text-align: left; padding-left: 0; }
+.inv.L-Q .qitems { padding: 6px 10px 2px; overflow: hidden; }
+.inv.L-Q .qitems .items th { background: transparent !important; color: var(--p) !important; border-bottom: 2px solid var(--pl); }
+.inv.L-Q .totals { background: #fff; border: 1px solid #E5E7EB; border-radius: 12px; padding: 8px; }
+.inv.L-Q .ttl { background: var(--p); color: #fff !important; padding: 10px 20px; border-radius: 12px; font-size: calc(28px * var(--kt)); }
+.inv.L-Q.oncolor .ttl { background: rgba(255,255,255,.2); }
+
+/* B: big amount banner */
+.inv .amtbanner { display: flex; justify-content: space-between; align-items: center; background: var(--pl); border-left: 6px solid var(--p); border-radius: 8px; padding: 16px 20px; margin-bottom: 22px; }
+.inv .amtbanner .ab-k { font-size: 11px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--p); }
+.inv .amtbanner .ab-v { font-size: calc(30px * var(--ki)); font-weight: 900; color: var(--pd); line-height: 1.15; }
+.inv .amtbanner .ab-r { text-align: right; color: #4B5563; font-size: 12.5px; }
+.inv.L-B .head { margin-bottom: 20px; }
+
+/* F: totals in a footer band */
+.inv.L-F .fband { background: var(--p); color: #fff; margin: 22px -52px 0; padding: 22px 52px 26px; }
+.inv.L-F.D-frame .fband { margin: 22px -34px 0; padding: 22px 34px 26px; }
+.inv.L-F .fband .lower { margin-top: 0; }
+.inv.L-F .fband .totals .tr span, .inv.L-F .fband .paybox, .inv.L-F .fband .notes, .inv.L-F .fband .signame { color: rgba(255,255,255,.9) !important; }
+.inv.L-F .fband .lbl { color: #fff; opacity: .75; }
+.inv.L-F .fband .totals .total { background: #fff; }
+.inv.L-F .fband .totals .total span { color: var(--pd) !important; }
+.inv.L-F .fband .totals .due { border-top-color: rgba(255,255,255,.6); }
+.inv.L-F .fband .totals .due span { color: #fff !important; }
+.inv.L-F .fband .sig { color: #fff; }
+.inv.L-F .fband .sig img { background: #fff; border-radius: 6px; padding: 4px; }
+.inv.L-F .fband .sigline { border-top-color: rgba(255,255,255,.8); }
+.inv.L-F .fband .stamp { background: #fff; }
+
+/* M: minimal */
+.inv.L-M .head { flex-direction: column; gap: 22px; min-height: 0; }
+.inv.L-M .ttl { text-align: left; font-weight: 300; font-size: calc(54px * var(--kt)); letter-spacing: -.01em; }
+.inv.L-M .biz { max-width: 100%; display: flex; gap: 14px; align-items: center; }
+.inv.L-M .logo { margin: 0; max-height: 44px; }
+.inv.L-M .totals .total { background: transparent; color: var(--pd); border-top: 2px solid var(--p); border-radius: 0; }
+.inv.L-M .totals .total span { color: var(--pd) !important; }
+.inv.L-M .items th { background: transparent !important; color: #6B7280 !important; border: 0 !important; border-bottom: 1px solid #111827 !important; }
+
+/* V: vertical title */
+.inv.L-V { padding-left: 120px; }
+.inv.L-V .vtitle { position: absolute !important; left: 0; top: 0; bottom: 0; width: 84px; background: var(--p); overflow: hidden; z-index: 2 !important; }
+.inv.L-V .head { min-height: 90px; }
+.inv.L-V.D-frame::before, .inv.L-V.D-frame::after { left: 100px; }
+
+/* texture headers that need a taller text area */
+.inv.D-marble .head { min-height: 170px; margin-bottom: 44px; }
+.inv.D-watercolor .ttl, .inv.D-confetti .ttl { margin-top: 120px; }
+.inv.D-watercolor, .inv.D-confetti { padding-bottom: 120px; }
+.inv.L-K.D-neon .head, .inv.L-K.D-diag .head, .inv.L-K.D-hex .head, .inv.L-K.D-circles .head { min-height: 150px; }
+.inv.L-K.D-neon .bizname { color: #fff; }
