@@ -1,174 +1,87 @@
-/* Builds an A4 PDF of an invoice / estimate / receipt with jsPDF (offline, no server). */
+/* Turns the rendered invoice page (HTML) into an A4 PDF, so the PDF looks exactly like the preview.
+   Uses html2canvas + jsPDF, both bundled in www/vendor (works offline). */
 (function () {
   'use strict';
-  var C = window.InvoiceCore;
+  var T = window.Templates;
+  var PAGE_W = T.W, PAGE_H = T.H, MARGIN = 44;
 
-  function hexToRgb(hex) {
-    var m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
-    var n = parseInt(m ? m[1] : '3730A3', 16);
-    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  function waitImages(root) {
+    var imgs = Array.prototype.slice.call(root.querySelectorAll('img'));
+    return Promise.all(imgs.map(function (im) {
+      if (im.complete && im.naturalWidth) return Promise.resolve();
+      return new Promise(function (res) { im.onload = im.onerror = res; });
+    }));
   }
 
-  // jsPDF's built-in font only covers Latin characters; replace anything else so the PDF never shows garbage.
-  function safe(s) {
-    return String(s == null ? '' : s).replace(/[‘’]/g, "'").replace(/[“”]/g, '"')
-      .replace(/[–—]/g, '-').replace(/[^\x09\x0A\x0D\x20-\x7E\xA0-\xFF€]/g, '?');
+  // Candidate places where a page may end (bottom of table rows and blocks), relative to the page element
+  function breakPoints(el) {
+    var top = el.getBoundingClientRect().top;
+    var pts = [];
+    el.querySelectorAll('.items tbody tr, .items thead, .parties, .head, .lower, .bottom, .thanks').forEach(function (n) {
+      pts.push(Math.round(n.getBoundingClientRect().bottom - top));
+    });
+    return pts.sort(function (a, b) { return a - b; });
   }
 
-  var TITLES = { invoice: 'INVOICE', estimate: 'ESTIMATE', receipt: 'RECEIPT' };
+  function cuts(total, pts) {
+    var out = [0], y = 0, first = true;
+    while (total - y > (first ? PAGE_H : PAGE_H - MARGIN)) {
+      var cap = y + (first ? PAGE_H - MARGIN : PAGE_H - 2 * MARGIN);
+      var best = 0;
+      pts.forEach(function (p) { if (p > y + 80 && p <= cap) best = p; });
+      if (!best) best = cap;
+      out.push(best); y = best; first = false;
+    }
+    out.push(total);
+    return out;
+  }
 
-  function build(doc, settings, isPremium) {
+  function build(doc, ctx) {
+    var holder = document.createElement('div');
+    holder.style.cssText = 'position:fixed;left:-12000px;top:0;width:' + PAGE_W + 'px;background:#fff;z-index:-1';
+    holder.innerHTML = T.render(doc, ctx);
+    document.body.appendChild(holder);
+    var pages = Array.prototype.slice.call(holder.querySelectorAll('.inv'));
     var jsPDF = window.jspdf.jsPDF;
-    var pdf = new jsPDF({ unit: 'pt', format: 'a4' });
-    var W = pdf.internal.pageSize.getWidth(), H = pdf.internal.pageSize.getHeight();
-    var M = 40, y = M;
-    var color = hexToRgb(isPremium ? (doc.color || settings.color) : '#3730A3');
-    var biz = settings.business || {};
-    var t = C.calcTotals(doc);
-    var money = function (v) { return C.formatMoney(v, doc.currency, { pdf: true }); };
+    var pdf = new jsPDF({ unit: 'pt', format: 'a4', compress: true });
+    var pw = pdf.internal.pageSize.getWidth(), ph = pdf.internal.pageSize.getHeight();
+    var scale = 2, added = 0;
 
-    // Top colour band
-    pdf.setFillColor(color[0], color[1], color[2]);
-    pdf.rect(0, 0, W, 8, 'F');
-    y = 40;
-
-    // Logo (left)
-    var logoBottom = y;
-    if (biz.logo && /^data:image\/(png|jpe?g)/.test(biz.logo)) {
-      try {
-        var fmt = /^data:image\/png/.test(biz.logo) ? 'PNG' : 'JPEG';
-        var props = pdf.getImageProperties(biz.logo);
-        var maxW = 140, maxH = 64;
-        var s = Math.min(maxW / props.width, maxH / props.height, 1);
-        pdf.addImage(biz.logo, fmt, M, y, props.width * s, props.height * s);
-        logoBottom = y + props.height * s + 8;
-      } catch (e) { /* bad image: skip */ }
+    function addCanvasPage(canvas) {
+      if (added++) pdf.addPage();
+      pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, pw, ph);
     }
 
-    // Title (right)
-    pdf.setFont('helvetica', 'bold'); pdf.setFontSize(26);
-    pdf.setTextColor(color[0], color[1], color[2]);
-    pdf.text(TITLES[doc.type] || 'INVOICE', W - M, y + 22, { align: 'right' });
-    pdf.setFont('helvetica', 'normal'); pdf.setFontSize(10); pdf.setTextColor(80);
-    var meta = [['No.', doc.number], ['Date', doc.date]];
-    if (doc.type === 'invoice' && doc.dueDate) meta.push(['Due', doc.dueDate]);
-    if (doc.type === 'estimate' && doc.dueDate) meta.push(['Valid until', doc.dueDate]);
-    var my = y + 42;
-    meta.forEach(function (r) {
-      pdf.setTextColor(120); pdf.text(r[0], W - M - 110, my);
-      pdf.setTextColor(30); pdf.text(safe(r[1]), W - M, my, { align: 'right' }); my += 14;
-    });
-
-    // Business (left, under logo)
-    var by = Math.max(logoBottom, y);
-    pdf.setFont('helvetica', 'bold'); pdf.setFontSize(12); pdf.setTextColor(20);
-    if (biz.name) { pdf.text(safe(biz.name), M, by + 10); by += 16; }
-    pdf.setFont('helvetica', 'normal'); pdf.setFontSize(9.5); pdf.setTextColor(90);
-    [biz.address, biz.phone, biz.email, biz.website, biz.taxId ? 'Tax ID: ' + biz.taxId : ''].forEach(function (l) {
-      if (!l) return;
-      pdf.splitTextToSize(safe(l), 250).forEach(function (ln) { pdf.text(ln, M, by + 10); by += 12; });
-    });
-    y = Math.max(by, my) + 18;
-
-    // Bill to
-    var cl = doc.client || {};
-    pdf.setFontSize(9); pdf.setTextColor(color[0], color[1], color[2]); pdf.setFont('helvetica', 'bold');
-    pdf.text(doc.type === 'receipt' ? 'RECEIVED FROM' : 'BILL TO', M, y); y += 14;
-    pdf.setFontSize(11); pdf.setTextColor(20);
-    pdf.text(safe(cl.name || '-'), M, y); y += 14;
-    pdf.setFont('helvetica', 'normal'); pdf.setFontSize(9.5); pdf.setTextColor(90);
-    [cl.address, cl.phone, cl.email].forEach(function (l) {
-      if (!l) return;
-      pdf.splitTextToSize(safe(l), 300).forEach(function (ln) { pdf.text(ln, M, y); y += 12; });
-    });
-    y += 14;
-
-    // Items table
-    var cx = { desc: M + 8, qty: W - M - 190, rate: W - M - 100, amt: W - M - 8 };
-    function tableHead() {
-      pdf.setFillColor(color[0], color[1], color[2]);
-      pdf.rect(M, y, W - 2 * M, 22, 'F');
-      pdf.setTextColor(255); pdf.setFont('helvetica', 'bold'); pdf.setFontSize(9.5);
-      pdf.text('DESCRIPTION', cx.desc, y + 15);
-      pdf.text('QTY', cx.qty, y + 15, { align: 'right' });
-      pdf.text('RATE', cx.rate, y + 15, { align: 'right' });
-      pdf.text('AMOUNT', cx.amt, y + 15, { align: 'right' });
-      y += 38;
-      pdf.setFont('helvetica', 'normal'); pdf.setTextColor(30); pdf.setFontSize(10);
-    }
-    function pageBreak(need) {
-      if (y + need > H - 70) { footer(); pdf.addPage(); y = M; tableHead(); }
-    }
-    tableHead();
-    (doc.items || []).forEach(function (it, i) {
-      var lines = pdf.splitTextToSize(safe(it.desc || 'Item'), cx.qty - cx.desc - 50);
-      var h = Math.max(1, lines.length) * 12 + 8;
-      pageBreak(h);
-      if (i % 2 === 1) { pdf.setFillColor(246, 247, 251); pdf.rect(M, y - 11, W - 2 * M, h, 'F'); }
-      pdf.setTextColor(30);
-      pdf.text(lines, cx.desc, y);
-      pdf.text(String(C.num(it.qty)), cx.qty, y, { align: 'right' });
-      pdf.text(money(it.rate), cx.rate, y, { align: 'right' });
-      pdf.text(money(t.lines[i]), cx.amt, y, { align: 'right' });
-      y += h;
-    });
-    pdf.setDrawColor(225); pdf.line(M, y - 6, W - M, y - 6);
-    y += 8;
-
-    // Totals
-    var rows = [['Subtotal', money(t.subtotal)]];
-    if (t.discount) rows.push(['Discount' + (doc.discountType === 'percent' ? ' (' + C.num(doc.discountValue) + '%)' : ''), '-' + money(t.discount)]);
-    t.taxLines.forEach(function (x) { rows.push([safe(x.name) + ' (' + x.rate + '%)', money(x.amount)]); });
-    if (t.shipping) rows.push(['Shipping', money(t.shipping)]);
-    pageBreak(rows.length * 16 + 60);
-    var lx = W - M - 220;
-    pdf.setFontSize(10);
-    rows.forEach(function (r) {
-      pdf.setTextColor(100); pdf.text(r[0], lx, y);
-      pdf.setTextColor(30); pdf.text(r[1], W - M - 8, y, { align: 'right' }); y += 16;
-    });
-    pdf.setFillColor(color[0], color[1], color[2]);
-    pdf.rect(lx - 10, y - 4, W - M - lx + 10, 26, 'F');
-    pdf.setTextColor(255); pdf.setFont('helvetica', 'bold'); pdf.setFontSize(12);
-    pdf.text('TOTAL', lx, y + 13);
-    pdf.text(money(t.total), W - M - 8, y + 13, { align: 'right' });
-    y += 40;
-    pdf.setFont('helvetica', 'normal'); pdf.setFontSize(10);
-    if (doc.type === 'invoice' && t.paid) {
-      pdf.setTextColor(100); pdf.text('Paid', lx, y); pdf.setTextColor(30); pdf.text(money(t.paid), W - M - 8, y, { align: 'right' }); y += 16;
-      pdf.setFont('helvetica', 'bold'); pdf.text('Balance due', lx, y); pdf.text(money(t.balance), W - M - 8, y, { align: 'right' }); y += 16;
-      pdf.setFont('helvetica', 'normal');
-    }
-
-    // PAID stamp
-    if (C.displayStatus(doc) === 'paid' && doc.type !== 'estimate') {
-      pdf.setTextColor(22, 163, 74); pdf.setFont('helvetica', 'bold'); pdf.setFontSize(28);
-      pdf.text('PAID', M + 10, y - 30, { angle: 12 });
-      pdf.setFont('helvetica', 'normal'); pdf.setFontSize(10);
-    }
-
-    // Notes, payment info, terms
-    function block(label, text) {
-      if (!text) return;
-      var lines = pdf.splitTextToSize(safe(text), W - 2 * M);
-      pageBreak(lines.length * 12 + 24);
-      pdf.setFont('helvetica', 'bold'); pdf.setFontSize(9); pdf.setTextColor(color[0], color[1], color[2]);
-      pdf.text(label, M, y); y += 13;
-      pdf.setFont('helvetica', 'normal'); pdf.setFontSize(9.5); pdf.setTextColor(70);
-      pdf.text(lines, M, y); y += lines.length * 12 + 10;
-    }
-    y += 6;
-    if (doc.type === 'invoice') block('PAYMENT DETAILS', biz.paymentInfo);
-    block('NOTES', doc.notes);
-    block('TERMS', doc.terms);
-
-    function footer() {
-      pdf.setFontSize(8); pdf.setTextColor(150);
-      if (!isPremium) pdf.text('Made with Invoice & Estimate Maker', W / 2, H - 22, { align: 'center' });
-      pdf.text(safe(doc.number), W - M, H - 22, { align: 'right' });
-    }
-    footer();
-    return pdf;
+    return waitImages(holder).then(function () {
+      var chain = Promise.resolve();
+      pages.forEach(function (el) {
+        chain = chain.then(function () {
+          var total = Math.max(PAGE_H, Math.ceil(el.scrollHeight));
+          var cutList = el.classList.contains('attach-page') ? [0, PAGE_H] : cuts(total, breakPoints(el));
+          return window.html2canvas(el, { scale: scale, backgroundColor: '#ffffff', useCORS: true, logging: false, windowWidth: PAGE_W })
+            .then(function (src) {
+              for (var i = 0; i < cutList.length - 1; i++) {
+                var y0 = cutList[i], y1 = cutList[i + 1];
+                var page = document.createElement('canvas');
+                page.width = PAGE_W * scale; page.height = PAGE_H * scale;
+                var g = page.getContext('2d');
+                g.fillStyle = '#fff'; g.fillRect(0, 0, page.width, page.height);
+                var dy = i === 0 ? 0 : MARGIN;
+                g.drawImage(src, 0, y0 * scale, PAGE_W * scale, (y1 - y0) * scale, 0, dy * scale, PAGE_W * scale, (y1 - y0) * scale);
+                if (cutList.length > 2) {
+                  g.fillStyle = '#9CA3AF'; g.font = (11 * scale) + 'px sans-serif'; g.textAlign = 'right';
+                  g.fillText('Page ' + (i + 1) + ' of ' + (cutList.length - 1), (PAGE_W - 40) * scale, (PAGE_H - 16) * scale);
+                }
+                addCanvasPage(page);
+              }
+            });
+        });
+      });
+      return chain;
+    }).then(function () {
+      holder.remove();
+      return pdf;
+    }, function (err) { holder.remove(); throw err; });
   }
 
   function fileName(doc) {
