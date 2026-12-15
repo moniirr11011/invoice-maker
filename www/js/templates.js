@@ -333,7 +333,8 @@
       if (t.paid) rows += '<div class="tr"><span>Paid</span><span>' + m(t.paid) + '</span></div>';
       rows += '<div class="tr due"><span>Balance due</span><span>' + m(t.balance) + '</span></div>';
     }
-    h += '<div class="lower">' + (payHtml || '<div></div>') + '<div class="totals">' + rows + '</div></div>';
+    var stampHtml = (show.stamp && status === 'paid' && doc.type !== 'estimate') ? '<div class="stamp">PAID' + (doc.paidDate ? '<small>' + esc(C.formatDate(doc.paidDate, df)) + '</small>' : '') + '</div>' : '';
+    h += '<div class="lower">' + (payHtml || '<div></div>') + stampHtml + '<div class="totals">' + rows + '</div></div>';
 
     // Notes + signature
     var termsText = doc.terms_text || '';
@@ -345,7 +346,6 @@
     if (notes || sig) h += '<div class="bottom"><div class="notes">' + notes + '</div>' + sig + '</div>';
 
     // Paid stamp
-    if (show.stamp && status === 'paid' && doc.type !== 'estimate') h += '<div class="stamp">PAID</div>';
     if (show.footer) h += '<div class="thanks">Thank you for your business!</div>';
     if (!ctx.premium && !ctx.sample) h += '<div class="madewith">Made with Invoice Maker</div>';
     h += '</div>';

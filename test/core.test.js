@@ -184,4 +184,10 @@ test('overview, monthly sales and top clients', () => {
   assert.strictEqual(C.topClients(docs, 'USD')[0].name, 'B');
 });
 
+test('marked paid in full means balance 0', () => {
+  const t = C.calcTotals({ type: 'invoice', status: 'paid', currency: 'USD', items: [{ qty: 1, rate: 100 }], payments: [{ amount: 30 }] });
+  assert.strictEqual(t.paid, 100);
+  assert.strictEqual(t.balance, 0);
+});
+
 console.log('\nAll ' + passed + ' tests passed.');
