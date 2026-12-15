@@ -1,0 +1,8 @@
+{
+  "appId": "com.moniirr.invoicemaker",
+  "appName": "Invoice Maker",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#F5F6FA"
+  }
+}
