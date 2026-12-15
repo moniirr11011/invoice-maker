@@ -2,27 +2,42 @@
 (function () {
   'use strict';
   var KEY = 'invoiceMaker.v1';
-  var C = window.InvoiceCore;
 
   function defaults() {
     return {
-      docs: [], clients: [], products: [],
+      docs: [], clients: [], products: [], payMethods: [], signatures: [],
       settings: {
         business: { name: '', email: '', phone: '', address: '', taxId: '', website: '', paymentInfo: '', logo: '' },
         currency: 'USD',
         taxes: [],
         dueDays: 14,
+        terms: 'net15',
         prefixes: { invoice: 'INV-', estimate: 'EST-', receipt: 'RCT-' },
         notes: 'Thank you for your business.',
-        terms: '',
-        color: '#3730A3',
-        onboarded: false
+        termsText: '',
+        dateFmt: 'ymd',
+        style: { templateId: 's02', color: '', shading: 'none', font: '', sizes: { title: 'M', info: 'M', party: 'M' },
+                 show: { logo: true, signature: true, stamp: true } },
+        defaultPayMethods: [],
+        defaultSignature: '',
+        onboarded: false,
+        tips: {}
       },
-      premium: false
+      premium: false,
+      promo: ''
     };
   }
 
   var memory = null;
+
+  function merge(target, src) {
+    Object.keys(src || {}).forEach(function (k) {
+      var v = src[k];
+      if (v && typeof v === 'object' && !Array.isArray(v) && target[k] && typeof target[k] === 'object' && !Array.isArray(target[k])) merge(target[k], v);
+      else if (v !== undefined) target[k] = v;
+    });
+    return target;
+  }
 
   function load() {
     if (memory) return memory;
@@ -30,17 +45,12 @@
     try { data = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { data = null; }
     var d = defaults();
     if (data && typeof data === 'object') {
-      d.docs = Array.isArray(data.docs) ? data.docs : [];
-      d.clients = Array.isArray(data.clients) ? data.clients : [];
-      d.products = Array.isArray(data.products) ? data.products : [];
+      ['docs', 'clients', 'products', 'payMethods', 'signatures'].forEach(function (k) { d[k] = Array.isArray(data[k]) ? data[k] : []; });
       d.premium = !!data.premium;
       d.promo = data.promo || '';
-      var s = data.settings || {};
-      Object.keys(d.settings).forEach(function (k) {
-        if (s[k] === undefined) return;
-        if (k === 'business' || k === 'prefixes') d.settings[k] = Object.assign(d.settings[k], s[k]);
-        else d.settings[k] = s[k];
-      });
+      merge(d.settings, data.settings || {});
+      // older versions stored terms text in settings.terms
+      if (d.settings.terms && !/^(receipt|net\d+|custom)$/.test(d.settings.terms)) { d.settings.termsText = d.settings.terms; d.settings.terms = 'net15'; }
     }
     memory = d;
     return memory;
@@ -74,16 +84,20 @@
     return load()[listName].find(function (x) { return x.id === id; }) || null;
   }
 
-  function exportJSON() { return JSON.stringify(load(), null, 2); }
+  function exportJSON() {
+    var copy = JSON.parse(JSON.stringify(load()));
+    delete copy.premium; delete copy.promo;
+    return JSON.stringify(copy, null, 2);
+  }
 
   function importJSON(text) {
     var data = JSON.parse(text);
     if (!data || !Array.isArray(data.docs)) throw new Error('Not a backup file');
-    var keepPremium = load().premium;
+    var keep = { premium: load().premium, promo: load().promo }; // premium comes from Google Play, never from a backup file
+    data.premium = keep.premium; data.promo = keep.promo;
     localStorage.setItem(KEY, JSON.stringify(data));
     memory = null;
-    load().premium = keepPremium; // premium comes from the Play Store purchase, never from a backup file
-    save();
+    load();
   }
 
   window.Store = { load: load, save: save, upsert: upsert, remove: remove, get: get, uid: uid,

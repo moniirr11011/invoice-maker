@@ -17,49 +17,44 @@ Create invoices, estimates & receipts. PDF in 60 seconds. Share on WhatsApp.
 
 ## Full description (max 4000 characters)
 ```
-Make professional invoices, estimates and receipts on your phone in under a minute, then send the PDF to your client on WhatsApp or email. You can start free, and you don't need an account. It works offline.
+Make professional invoices, estimates and receipts on your phone in under a minute, choose from 100+ beautiful templates, and send the PDF to your client on WhatsApp or email. Works offline. No sign-up.
 
 Built for freelancers, small businesses, contractors, designers, consultants, shop owners, tutors and side hustlers anywhere in the world.
 
-★ WHY PEOPLE USE IT
-• Fast: pick a client, add items, tap Share. That's it.
-• Professional PDF with your logo, business details and payment information
-• Get paid faster: see who still owes you money and which invoices are overdue
-• Private: your data stays on your phone. We have no servers and no ads.
+★ 100+ PROFESSIONAL TEMPLATES
+Simple, Classic, Professional, Colorful, Geometric and Creative designs. Change colours, fonts, font sizes and page backgrounds. Add your logo, signature and a PAID stamp. The PDF looks exactly like the preview.
 
-★ FEATURES
-• Invoices, estimates (quotes) and receipts
+★ FAST INVOICING
+• Pick a client, add items, tap Share - done
+• Saved clients and items, one tap to add
+• Quantity, units (hours, days, pieces…), price
+• Discount and tax per item, plus discount, tax (VAT, GST, sales tax) and shipping on the whole invoice
+• Payment terms: due on receipt, Net 7 / 15 / 30 / 45 / 60 or a custom date
+• Payment methods printed on the invoice (bank, PayPal, card, mobile wallet…)
+• Draw your signature with your finger
+• Attach photos (receipts, proof of work) as extra PDF pages
+• 85+ currencies, with correct symbols
+
+★ GET PAID FASTER
+• Dashboard: Paid, Unpaid and Overdue at a glance
+• Record full or part payments; balance due is calculated for you
+• Filters: Unpaid, Partially paid, Overdue, Paid
 • Turn an accepted estimate into an invoice in one tap
-• Your logo on every document
-• Client list: save clients once, pick them in one tap
-• Saved items: products and services with prices
-• Tax lines: VAT, GST, sales tax or any tax, with more than one tax per document
-• Mark items as taxable or non-taxable
-• Discounts (percent or fixed amount) and shipping charges
-• 40 currencies including USD, EUR, GBP, INR, AED, SAR, CAD, AUD, NGN, PKR, BDT and more
-• Paid / unpaid / partly paid / overdue status, with deposit and balance due
-• "PAID" stamp on paid invoices
-• Create a receipt from an invoice when you get paid
-• Share the PDF on WhatsApp, Gmail, Telegram, Drive or any app
-• Send a quick WhatsApp message with the total and balance due
-• Automatic numbering (INV-0001, EST-0001, RCT-0001) with your own prefixes
-• Default notes, terms and due days
-• Backup and restore your data
-• Works with no internet connection
+• Make a receipt from a paid invoice
+• Send the PDF by WhatsApp, Gmail or any app, or a quick WhatsApp message with the balance
 
-★ FREE vs PREMIUM
-FREE: everything above, up to 5 documents per month.
-PREMIUM (monthly or yearly subscription):
-• Unlimited invoices, estimates and receipts
-• Removes the "Made with Invoice & Estimate Maker" line from PDFs
-• 8 brand colours for your documents
-• Export all documents to Excel (CSV) for your accountant or tax return
-Cancel any time in Google Play > Payments & subscriptions.
+★ REPORTS
+Invoiced, received, outstanding and overdue totals, a 6-month chart and your top clients. Export to Excel (CSV) for your accountant.
 
-★ PRIVACY FIRST
-No sign-up, no ads, no tracking. Your invoices, clients and logo are stored only on your device. Use Backup in Settings to keep a copy.
+★ FREE vs PRO
+FREE: 12 templates, logo, signature, attachments, payments tracking, up to 5 documents per month.
+PRO: 100+ templates, custom colours, fonts and backgrounds, unlimited documents, no "Made with" line on PDFs, Excel export.
+Choose monthly, yearly (with a 7-day free trial) or a one-time lifetime purchase. Cancel any time in Google Play.
 
-Questions or ideas? Email monir.islam.monirul@gmail.com. We read every message.
+★ PRIVATE BY DESIGN
+No account, no ads, no tracking. Your invoices, clients, logo and signature stay only on your phone. Use Backup to keep a copy.
+
+Questions or ideas? Email monir.islam.monirul@gmail.com - we read every message.
 ```
 
 ## Category and tags
@@ -74,19 +69,22 @@ invoice maker, invoice app, estimate maker, quote maker, receipt maker, billing 
 ## Graphics
 - **App icon (512×512):** `www/icon-512.png`
 - **Feature graphic (1024×500):** `store/feature-graphic.png`
-- **Phone screenshots (1080×1920):** `store/screenshots/1-dashboard.png`, `2-create-invoice.png`, `3-invoice-preview.png`, `4-premium.png`
+- **Phone screenshots (1080×1920):** all 7 files in `store/screenshots/` (1-invoice-preview, 2-templates, 3-dashboard, 4-customize, 5-create-invoice, 6-reports, 7-pro)
 
 ---
 
 ## Subscriptions (Monetize > Products > Subscriptions)
-Create **two** subscriptions with these exact Product IDs (the app looks for them):
+Create these with the exact Product IDs (the app looks for them):
 
-| Product ID | Name | Base plan | Suggested price |
+| Product ID | Where in Play Console | Type | Suggested price |
 |---|---|---|---|
-| `premium_monthly` | Premium Monthly | auto-renewing, 1 month | US$2.99 |
-| `premium_yearly` | Premium Yearly | auto-renewing, 1 year | US$19.99 (about 45% less than paying monthly) |
+| `premium_monthly` | Monetize > Subscriptions | auto-renewing, 1 month | US$2.99 |
+| `premium_yearly` | Monetize > Subscriptions | auto-renewing, 1 year, with a 7-day free trial offer | US$19.99 |
+| `premium_lifetime` | Monetize > One-time products (in-app products) | one-time purchase | US$39.99 |
 
-Tip: add a **7-day free trial** offer to the yearly plan. Trials usually raise the number of people who subscribe. Let Google set local prices for other countries automatically.
+Let Google set local prices for other countries automatically.
+
+**Reviewer access:** in Play Console > App content > Sign in details, reviewers are told to enter promo code `PLAYREVIEW2026` in Settings > General Settings to unlock PRO. This code is only for Google review; you can change it later in `www/js/app.js`.
 
 ---
 
@@ -111,4 +109,4 @@ Tip: add a **7-day free trial** offer to the yearly plan. Trials usually raise t
 ## Other App content answers
 - Government app: No · Financial features: **No** (it makes documents and does not move money) · Health: No
 - News app: No · COVID-19 app: No
-- App access: **All functionality is available without special access** (no login)
+- Sign in details: **Yes, restricted (PRO)** - no login; reviewers use promo code `PLAYREVIEW2026` (already filled in)

@@ -135,4 +135,53 @@ test('share text', () => {
   assert.ok(s.includes('Payment details: Bank 123'));
 });
 
+
+test('per-item discount, per-item tax and doc discount together', () => {
+  const t = C.calcTotals({ currency: 'USD', items: [
+    { qty: 2, rate: 100, discType: 'percent', discValue: 10, taxRate: 5 },   // base 200, disc 20, net 180
+    { qty: 1, rate: 50, discType: 'fixed', discValue: 10 }                    // base 50, disc 10, net 40
+  ], discountType: 'fixed', discountValue: 22 });
+  assert.deepStrictEqual(t.lines, [180, 40]);
+  assert.strictEqual(t.itemDiscounts, 30);
+  assert.strictEqual(t.subtotal, 220);
+  assert.strictEqual(t.discount, 22);
+  // ratio = 198/220 = 0.9 -> item tax = 180*0.9*5% = 8.10
+  assert.strictEqual(t.itemTax, 8.1);
+  assert.strictEqual(t.total, 220 - 22 + 8.1);
+});
+
+test('payments list drives paid and balance', () => {
+  const d = { type: 'invoice', currency: 'USD', items: [{ qty: 1, rate: 300 }], payments: [{ amount: 100 }, { amount: '50' }], dueDate: '2099-01-01' };
+  const t = C.calcTotals(d);
+  assert.strictEqual(t.paid, 150);
+  assert.strictEqual(t.balance, 150);
+  assert.strictEqual(C.displayStatus(d, '2026-12-15'), 'partial');
+});
+
+test('terms and date formats', () => {
+  assert.strictEqual(C.dueFromTerms('2026-12-15', 'net30'), '2027-01-14');
+  assert.strictEqual(C.dueFromTerms('2026-12-15', 'receipt'), '2026-12-15');
+  assert.strictEqual(C.dueFromTerms('2026-12-15', 'custom', '2027-02-01'), '2027-02-01');
+  assert.strictEqual(C.formatDate('2026-12-05', 'dmy'), '05/12/2026');
+  assert.strictEqual(C.formatDate('2026-12-05', 'mdy'), '12/05/2026');
+  assert.strictEqual(C.formatDate('2026-12-05', 'long'), '5 Dec 2026');
+});
+
+test('overview, monthly sales and top clients', () => {
+  const now = new Date(2026, 11, 15);
+  const docs = [
+    { type: 'invoice', currency: 'USD', date: '2026-12-01', dueDate: '2026-12-10', items: [{ qty: 1, rate: 100 }], client: { name: 'A' } },
+    { type: 'invoice', currency: 'USD', date: '2026-12-02', dueDate: '2026-12-30', items: [{ qty: 1, rate: 200 }], status: 'paid', client: { name: 'B' } },
+    { type: 'invoice', currency: 'USD', date: '2026-12-03', dueDate: '2026-12-30', items: [{ qty: 1, rate: 50 }], payments: [{ amount: 20 }], client: { name: 'A' } },
+    { type: 'invoice', currency: 'USD', date: '2026-10-03', dueDate: '2026-10-30', items: [{ qty: 1, rate: 70 }], client: { name: 'C' } }
+  ];
+  const o = C.overview(docs, 'month', now);
+  assert.deepStrictEqual(o.paid, { USD: 220 });
+  assert.deepStrictEqual(o.overdue, { USD: 100 });
+  assert.deepStrictEqual(o.unpaid, { USD: 30 });
+  const m = C.monthlySales(docs, 'USD', 3, now);
+  assert.deepStrictEqual(m.map(x => x.invoiced), [70, 0, 350]);
+  assert.strictEqual(C.topClients(docs, 'USD')[0].name, 'B');
+});
+
 console.log('\nAll ' + passed + ' tests passed.');

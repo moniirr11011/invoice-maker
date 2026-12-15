@@ -14,16 +14,35 @@
     ['INR', '₹', 2, 'Indian Rupee'], ['BDT', '৳', 2, 'Bangladeshi Taka'], ['PKR', 'Rs', 2, 'Pakistani Rupee'],
     ['AED', 'AED', 2, 'UAE Dirham'], ['SAR', 'SAR', 2, 'Saudi Riyal'], ['QAR', 'QAR', 2, 'Qatari Riyal'],
     ['KWD', 'KWD', 3, 'Kuwaiti Dinar'], ['OMR', 'OMR', 3, 'Omani Rial'], ['BHD', 'BHD', 3, 'Bahraini Dinar'],
-    ['CAD', 'C$', 2, 'Canadian Dollar'], ['AUD', 'A$', 2, 'Australian Dollar'], ['NZD', 'NZ$', 2, 'New Zealand Dollar'],
-    ['SGD', 'S$', 2, 'Singapore Dollar'], ['MYR', 'RM', 2, 'Malaysian Ringgit'], ['IDR', 'Rp', 0, 'Indonesian Rupiah'],
-    ['PHP', '₱', 2, 'Philippine Peso'], ['THB', '฿', 2, 'Thai Baht'], ['VND', '₫', 0, 'Vietnamese Dong'],
-    ['JPY', '¥', 0, 'Japanese Yen'], ['CNY', 'CN¥', 2, 'Chinese Yuan'], ['KRW', '₩', 0, 'South Korean Won'],
-    ['HKD', 'HK$', 2, 'Hong Kong Dollar'], ['LKR', 'Rs', 2, 'Sri Lankan Rupee'], ['NPR', 'Rs', 2, 'Nepalese Rupee'],
-    ['NGN', '₦', 2, 'Nigerian Naira'], ['KES', 'KSh', 2, 'Kenyan Shilling'], ['ZAR', 'R', 2, 'South African Rand'],
-    ['EGP', 'E£', 2, 'Egyptian Pound'], ['GHS', 'GH₵', 2, 'Ghanaian Cedi'], ['TRY', '₺', 2, 'Turkish Lira'],
-    ['BRL', 'R$', 2, 'Brazilian Real'], ['MXN', 'MX$', 2, 'Mexican Peso'], ['CHF', 'CHF', 2, 'Swiss Franc'],
-    ['SEK', 'kr', 2, 'Swedish Krona'], ['NOK', 'kr', 2, 'Norwegian Krone'], ['DKK', 'kr', 2, 'Danish Krone'],
-    ['PLN', 'zł', 2, 'Polish Zloty']
+    ['JOD', 'JOD', 3, 'Jordanian Dinar'], ['CAD', 'C$', 2, 'Canadian Dollar'], ['AUD', 'A$', 2, 'Australian Dollar'],
+    ['NZD', 'NZ$', 2, 'New Zealand Dollar'], ['SGD', 'S$', 2, 'Singapore Dollar'], ['MYR', 'RM', 2, 'Malaysian Ringgit'],
+    ['IDR', 'Rp', 0, 'Indonesian Rupiah'], ['PHP', '₱', 2, 'Philippine Peso'], ['THB', '฿', 2, 'Thai Baht'],
+    ['VND', '₫', 0, 'Vietnamese Dong'], ['JPY', '¥', 0, 'Japanese Yen'], ['CNY', 'CN¥', 2, 'Chinese Yuan'],
+    ['KRW', '₩', 0, 'South Korean Won'], ['HKD', 'HK$', 2, 'Hong Kong Dollar'], ['TWD', 'NT$', 2, 'Taiwan Dollar'],
+    ['LKR', 'Rs', 2, 'Sri Lankan Rupee'], ['NPR', 'Rs', 2, 'Nepalese Rupee'], ['MVR', 'Rf', 2, 'Maldivian Rufiyaa'],
+    ['AFN', '؋', 2, 'Afghan Afghani'], ['IRR', 'IRR', 0, 'Iranian Rial'], ['IQD', 'IQD', 0, 'Iraqi Dinar'],
+    ['ILS', '₪', 2, 'Israeli Shekel'], ['TRY', '₺', 2, 'Turkish Lira'], ['EGP', 'E£', 2, 'Egyptian Pound'],
+    ['MAD', 'MAD', 2, 'Moroccan Dirham'], ['DZD', 'DZD', 2, 'Algerian Dinar'], ['TND', 'TND', 3, 'Tunisian Dinar'],
+    ['NGN', '₦', 2, 'Nigerian Naira'], ['GHS', 'GH₵', 2, 'Ghanaian Cedi'], ['KES', 'KSh', 2, 'Kenyan Shilling'],
+    ['UGX', 'USh', 0, 'Ugandan Shilling'], ['TZS', 'TSh', 0, 'Tanzanian Shilling'], ['ETB', 'Br', 2, 'Ethiopian Birr'],
+    ['RWF', 'FRw', 0, 'Rwandan Franc'], ['XOF', 'CFA', 0, 'West African CFA'], ['XAF', 'FCFA', 0, 'Central African CFA'],
+    ['ZAR', 'R', 2, 'South African Rand'], ['ZMW', 'ZK', 2, 'Zambian Kwacha'], ['BWP', 'P', 2, 'Botswana Pula'],
+    ['MUR', 'Rs', 2, 'Mauritian Rupee'], ['BRL', 'R$', 2, 'Brazilian Real'], ['MXN', 'MX$', 2, 'Mexican Peso'],
+    ['ARS', 'AR$', 2, 'Argentine Peso'], ['CLP', 'CLP$', 0, 'Chilean Peso'], ['COP', 'COL$', 0, 'Colombian Peso'],
+    ['PEN', 'S/', 2, 'Peruvian Sol'], ['JMD', 'J$', 2, 'Jamaican Dollar'], ['TTD', 'TT$', 2, 'Trinidad Dollar'],
+    ['CHF', 'CHF', 2, 'Swiss Franc'], ['SEK', 'kr', 2, 'Swedish Krona'], ['NOK', 'kr', 2, 'Norwegian Krone'],
+    ['DKK', 'kr', 2, 'Danish Krone'], ['PLN', 'zł', 2, 'Polish Zloty'], ['CZK', 'Kč', 2, 'Czech Koruna'],
+    ['HUF', 'Ft', 0, 'Hungarian Forint'], ['RON', 'lei', 2, 'Romanian Leu'], ['BGN', 'лв', 2, 'Bulgarian Lev'],
+    ['UAH', '₴', 2, 'Ukrainian Hryvnia'], ['RUB', '₽', 2, 'Russian Ruble'], ['KZT', '₸', 2, 'Kazakh Tenge'],
+    ['UZS', 'soʻm', 0, 'Uzbek Som'], ['GEL', '₾', 2, 'Georgian Lari'], ['AMD', '֏', 0, 'Armenian Dram'],
+    ['AZN', '₼', 2, 'Azerbaijani Manat'], ['MMK', 'K', 0, 'Myanmar Kyat'], ['KHR', '៛', 0, 'Cambodian Riel'],
+    ['LAK', '₭', 0, 'Lao Kip'], ['MNT', '₮', 0, 'Mongolian Tögrög'], ['FJD', 'FJ$', 2, 'Fijian Dollar'],
+    ['PGK', 'K', 2, 'Papua New Guinean Kina'], ['ISK', 'kr', 0, 'Icelandic Króna']
+  ];
+
+  var TERMS = [
+    ['receipt', 'Due on receipt', 0], ['net7', 'Net 7 days', 7], ['net15', 'Net 15 days', 15],
+    ['net30', 'Net 30 days', 30], ['net45', 'Net 45 days', 45], ['net60', 'Net 60 days', 60], ['custom', 'Custom date', null]
   ];
 
   function currencyInfo(code) {
@@ -50,47 +69,65 @@
     return round(num(item.qty) * num(item.rate), decimals);
   }
 
-  /* doc = { currency, items:[{desc, qty, rate, taxable}], discountType:'percent'|'fixed', discountValue,
-             taxes:[{name, rate}], shipping, amountPaid } */
+  // Line after its own discount (before tax)
+  function lineNet(item, decimals) {
+    var base = lineAmount(item, decimals);
+    var dv = Math.max(0, num(item.discValue));
+    var d = item.discType === 'fixed' ? dv : (item.discType === 'percent' ? base * Math.min(dv, 100) / 100 : 0);
+    d = round(Math.min(d, Math.max(base, 0)), decimals);
+    return { base: base, discount: d, net: round(base - d, decimals) };
+  }
+
+  /* doc = { currency, items:[{name|desc, qty, rate, unit, discType, discValue, taxRate, taxable}],
+             discountType:'percent'|'fixed', discountValue, taxes:[{name, rate}], shipping,
+             payments:[{date, amount, method}] or amountPaid } */
   function calcTotals(doc) {
     var dec = currencyInfo(doc.currency).decimals;
     var items = doc.items || [];
-    var subtotal = 0, taxableBase = 0;
-    var lines = items.map(function (it) {
-      var amt = lineAmount(it, dec);
-      subtotal += amt;
-      if (it.taxable !== false) taxableBase += amt;
-      return amt;
-    });
-    subtotal = round(subtotal, dec);
-    taxableBase = round(taxableBase, dec);
+    var lines = items.map(function (it) { return lineNet(it, dec); });
+    var subtotal = round(lines.reduce(function (s, l) { return s + l.net; }, 0), dec);
+    var itemDiscounts = round(lines.reduce(function (s, l) { return s + l.discount; }, 0), dec);
+    var taxableBase = round(items.reduce(function (s, it, i) { return s + (it.taxable === false ? 0 : lines[i].net); }, 0), dec);
 
     var dv = Math.max(0, num(doc.discountValue));
     var discount = doc.discountType === 'fixed' ? dv : subtotal * Math.min(dv, 100) / 100;
-    discount = round(Math.min(discount, subtotal), dec);
-
-    // Discount reduces the taxable base in proportion
+    discount = round(Math.min(discount, Math.max(subtotal, 0)), dec);
     var ratio = subtotal > 0 ? (subtotal - discount) / subtotal : 0;
-    var taxBase = round(taxableBase * ratio, dec);
 
+    // Per-item tax, on the line after its share of the document discount
+    var itemTax = round(items.reduce(function (s, it, i) {
+      var r = num(it.taxRate);
+      return r ? s + round(lines[i].net * ratio * r / 100, dec) : s;
+    }, 0), dec);
+
+    var taxBase = round(taxableBase * ratio, dec);
     var taxLines = (doc.taxes || []).filter(function (t) { return t && (t.name || num(t.rate)); }).map(function (t) {
       return { name: t.name || 'Tax', rate: num(t.rate), amount: round(taxBase * num(t.rate) / 100, dec) };
     });
-    var taxTotal = round(taxLines.reduce(function (s, t) { return s + t.amount; }, 0), dec);
+    var docTax = round(taxLines.reduce(function (s, t) { return s + t.amount; }, 0), dec);
+    var taxTotal = round(itemTax + docTax, dec);
     var shipping = round(Math.max(0, num(doc.shipping)), dec);
     var total = round(subtotal - discount + taxTotal + shipping, dec);
-    var paid = round(Math.max(0, num(doc.amountPaid)), dec);
+    var paid = round(Math.max(0, paidAmount(doc)), dec);
     var balance = round(total - paid, dec);
 
-    return { lines: lines, subtotal: subtotal, discount: discount, taxBase: taxBase, taxLines: taxLines,
+    return { lines: lines.map(function (l) { return l.net; }), lineDetail: lines, subtotal: subtotal, itemDiscounts: itemDiscounts,
+             discount: discount, taxBase: taxBase, taxLines: taxLines, itemTax: itemTax, docTax: docTax,
              taxTotal: taxTotal, shipping: shipping, total: total, paid: paid, balance: balance, decimals: dec };
+  }
+
+  function paidAmount(doc) {
+    if (Array.isArray(doc.payments) && doc.payments.length) {
+      return doc.payments.reduce(function (s, p) { return s + Math.max(0, num(p.amount)); }, 0);
+    }
+    return num(doc.amountPaid);
   }
 
   function groupDigits(intStr) {
     return intStr.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   }
 
-  // Plain, predictable formatting: "$1,234.50", "BDT 1,234.50" (pdf=true uses safe symbols only)
+  // Plain, predictable formatting: "$1,234.50", "AED 1,234.50"
   function formatMoney(amount, code, opts) {
     opts = opts || {};
     var c = currencyInfo(code);
@@ -100,14 +137,13 @@
     var body = groupDigits(parts[0]) + (parts[1] ? '.' + parts[1] : '');
     var pdfSafe = { '$': 1, '£': 1, '€': 1 };
     var sym = c.symbol;
-    var useCode = opts.pdf ? !pdfSafe[sym] : false;
-    var prefix = useCode ? c.code + ' ' : (/^[A-Z]{2,}$/.test(sym) ? sym + ' ' : sym);
+    var useCode = opts.code || (opts.pdf ? !pdfSafe[sym] : false);
+    var prefix = useCode ? c.code + ' ' : (/^[A-Za-z]{2,}$/.test(sym) ? sym + ' ' : sym);
     return (neg ? '-' : '') + prefix + body;
   }
 
   var TYPE_PREFIX = { invoice: 'INV-', estimate: 'EST-', receipt: 'RCT-' };
 
-  // Next number for a document type, e.g. INV-0007, based on the highest existing number with that prefix
   function nextNumber(type, docs, prefix) {
     var p = prefix != null ? prefix : (TYPE_PREFIX[type] || 'DOC-');
     var max = 0;
@@ -132,7 +168,31 @@
     return ymd(d);
   }
 
-  // Status shown to the user. Invoices: paid / partial / overdue / unpaid. Estimates: draft/sent/accepted/declined. Receipts: paid.
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  // fmt: 'ymd' 2026-12-15 | 'dmy' 15/12/2026 | 'mdy' 12/15/2026 | 'long' 15 Dec 2026
+  function formatDate(s, fmt) {
+    if (!s) return '';
+    var p = String(s).split('-'); if (p.length !== 3) return String(s);
+    switch (fmt) {
+      case 'dmy': return p[2] + '/' + p[1] + '/' + p[0];
+      case 'mdy': return p[1] + '/' + p[2] + '/' + p[0];
+      case 'long': return (+p[2]) + ' ' + MONTHS[+p[1] - 1] + ' ' + p[0];
+      default: return s;
+    }
+  }
+
+  function dueFromTerms(date, terms, customDate) {
+    for (var i = 0; i < TERMS.length; i++) {
+      if (TERMS[i][0] === terms) return TERMS[i][2] == null ? (customDate || date) : addDays(date, TERMS[i][2]);
+    }
+    return customDate || date;
+  }
+  function termsLabel(terms) {
+    for (var i = 0; i < TERMS.length; i++) if (TERMS[i][0] === terms) return TERMS[i][1];
+    return '';
+  }
+
+  // Invoices: paid / partial / overdue / unpaid. Estimates: draft/sent/accepted/declined. Receipts: paid.
   function displayStatus(doc, today) {
     if (doc.type === 'receipt') return 'paid';
     if (doc.type === 'estimate') return doc.status || 'draft';
@@ -145,19 +205,17 @@
     return 'unpaid';
   }
 
-  // How many documents were created in the same calendar month as `now` (free-tier limit)
   function docsCreatedThisMonth(docs, now) {
     var key = ymd(now || new Date()).slice(0, 7);
     return (docs || []).filter(function (d) { return String(d.createdAt || '').slice(0, 7) === key; }).length;
   }
 
   function canCreateDoc(docs, isPremium, now) {
-    if (isPremium) return { ok: true, used: docsCreatedThisMonth(docs, now), limit: Infinity };
     var used = docsCreatedThisMonth(docs, now);
+    if (isPremium) return { ok: true, used: used, limit: Infinity };
     return { ok: used < FREE_DOCS_PER_MONTH, used: used, limit: FREE_DOCS_PER_MONTH, left: Math.max(0, FREE_DOCS_PER_MONTH - used) };
   }
 
-  // Turn an estimate into a new invoice (copy of items/taxes/client, new number, fresh dates)
   function estimateToInvoice(estimate, docs, today, dueDays, prefix) {
     var t = today || ymd(new Date());
     var copy = JSON.parse(JSON.stringify(estimate));
@@ -168,11 +226,11 @@
     copy.dueDate = addDays(t, dueDays == null ? 14 : dueDays);
     copy.status = 'unpaid';
     copy.amountPaid = 0;
+    copy.payments = [];
     copy.fromEstimate = estimate.number;
     return copy;
   }
 
-  // Sum of balance due across unpaid invoices, grouped by currency
   function outstandingByCurrency(docs) {
     var out = {};
     (docs || []).forEach(function (d) {
@@ -182,6 +240,67 @@
       out[d.currency] = round((out[d.currency] || 0) + t.balance, t.decimals);
     });
     return out;
+  }
+
+  // Period filter: 'month' | 'lastmonth' | 'year' | 'all'
+  function inPeriod(dateStr, period, now) {
+    if (!dateStr || period === 'all') return true;
+    var n = now || new Date();
+    var y = n.getFullYear(), m = n.getMonth();
+    var key = String(dateStr);
+    if (period === 'month') return key.slice(0, 7) === ymd(new Date(y, m, 1)).slice(0, 7);
+    if (period === 'lastmonth') return key.slice(0, 7) === ymd(new Date(y, m - 1, 1)).slice(0, 7);
+    if (period === 'year') return key.slice(0, 4) === String(y);
+    return true;
+  }
+
+  // Overview: paid / unpaid / overdue totals per currency for invoices in a period
+  function overview(docs, period, now) {
+    var today = ymd(now || new Date());
+    var res = { paid: {}, unpaid: {}, overdue: {}, counts: { paid: 0, unpaid: 0, overdue: 0, partial: 0 } };
+    (docs || []).forEach(function (d) {
+      if (d.type !== 'invoice' || !inPeriod(d.date, period, now)) return;
+      var t = calcTotals(d), st = displayStatus(d, today), c = d.currency;
+      if (st === 'paid') { res.paid[c] = round((res.paid[c] || 0) + t.total, t.decimals); res.counts.paid++; return; }
+      if (t.paid > 0) res.paid[c] = round((res.paid[c] || 0) + t.paid, t.decimals);
+      var bucket = st === 'overdue' ? 'overdue' : 'unpaid';
+      res[bucket][c] = round((res[bucket][c] || 0) + t.balance, t.decimals);
+      res.counts[st === 'partial' ? 'partial' : bucket]++;
+    });
+    return res;
+  }
+
+  // Monthly sales (invoice totals) for the last n months, one currency
+  function monthlySales(docs, currency, n, now) {
+    var base = now || new Date();
+    var out = [];
+    for (var i = n - 1; i >= 0; i--) {
+      var d = new Date(base.getFullYear(), base.getMonth() - i, 1);
+      out.push({ key: ymd(d).slice(0, 7), label: MONTHS[d.getMonth()], invoiced: 0, paid: 0 });
+    }
+    (docs || []).forEach(function (doc) {
+      if (doc.type !== 'invoice' || doc.currency !== currency) return;
+      var b = out.find(function (x) { return x.key === String(doc.date).slice(0, 7); });
+      if (!b) return;
+      var t = calcTotals(doc);
+      b.invoiced = round(b.invoiced + t.total, t.decimals);
+      b.paid = round(b.paid + (displayStatus(doc) === 'paid' ? t.total : t.paid), t.decimals);
+    });
+    return out;
+  }
+
+  function topClients(docs, currency, limit) {
+    var map = {};
+    (docs || []).forEach(function (d) {
+      if (d.type !== 'invoice' || d.currency !== currency) return;
+      var name = d.client && d.client.name || 'No client';
+      var t = calcTotals(d);
+      map[name] = map[name] || { name: name, total: 0, count: 0, balance: 0 };
+      map[name].total = round(map[name].total + t.total, t.decimals);
+      map[name].balance = round(map[name].balance + (displayStatus(d) === 'paid' ? 0 : t.balance), t.decimals);
+      map[name].count++;
+    });
+    return Object.keys(map).map(function (k) { return map[k]; }).sort(function (a, b) { return b.total - a.total; }).slice(0, limit || 5);
   }
 
   function toCSV(docs) {
@@ -210,10 +329,12 @@
   }
 
   return {
-    FREE_DOCS_PER_MONTH: FREE_DOCS_PER_MONTH, CURRENCIES: CURRENCIES, TYPE_PREFIX: TYPE_PREFIX,
-    currencyInfo: currencyInfo, round: round, num: num, lineAmount: lineAmount, calcTotals: calcTotals,
-    formatMoney: formatMoney, nextNumber: nextNumber, ymd: ymd, addDays: addDays, displayStatus: displayStatus,
+    FREE_DOCS_PER_MONTH: FREE_DOCS_PER_MONTH, CURRENCIES: CURRENCIES, TYPE_PREFIX: TYPE_PREFIX, TERMS: TERMS, MONTHS: MONTHS,
+    currencyInfo: currencyInfo, round: round, num: num, lineAmount: lineAmount, lineNet: lineNet, calcTotals: calcTotals,
+    paidAmount: paidAmount, formatMoney: formatMoney, nextNumber: nextNumber, ymd: ymd, addDays: addDays, formatDate: formatDate,
+    dueFromTerms: dueFromTerms, termsLabel: termsLabel, displayStatus: displayStatus,
     docsCreatedThisMonth: docsCreatedThisMonth, canCreateDoc: canCreateDoc, estimateToInvoice: estimateToInvoice,
-    outstandingByCurrency: outstandingByCurrency, toCSV: toCSV, shareText: shareText
+    outstandingByCurrency: outstandingByCurrency, inPeriod: inPeriod, overview: overview, monthlySales: monthlySales,
+    topClients: topClients, toCSV: toCSV, shareText: shareText
   };
 });

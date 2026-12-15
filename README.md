@@ -4,7 +4,7 @@ An Android app (also works as a web page) for making **invoices, estimates (quot
 
 It is for freelancers and small businesses anywhere in the world. Everything is stored on the phone itself: no server, no login, no ads.
 
-**Money model:** free for 5 documents a month. **Premium** (Google Play subscription `premium_monthly` / `premium_yearly`) gives unlimited documents, no "Made with" line on PDFs, brand colours and CSV export.
+**Money model:** free for 5 documents a month with 12 templates. **PRO** (Google Play: `premium_monthly`, `premium_yearly` with 7-day trial, or one-time `premium_lifetime`) unlocks 100+ templates, colours, fonts, backgrounds, unlimited documents, no "Made with" line and CSV export.
 
 - App ID: `com.moniirr.invoicemaker`
 - Web version: https://moniirr11011.github.io/invoice-maker/ (after GitHub Pages is switched on)
@@ -17,7 +17,8 @@ It is for freelancers and small businesses anywhere in the world. Everything is 
 |---|---|
 | `www/` | The app itself (HTML, CSS, JavaScript). `index.html` is the start page. |
 | `www/js/core.js` | The money maths: totals, discounts, taxes, rounding, numbering, free-plan limit |
-| `www/js/pdf.js` | Builds the PDF (uses the free jsPDF library in `www/vendor/`) |
+| `www/js/templates.js` + `www/css/templates.css` | The 105 invoice templates (layouts × decorations × colour palettes) |
+| `www/js/pdf.js` | Turns the on-screen page into a PDF (free html2canvas + jsPDF libraries in `www/vendor/`) |
 | `www/js/billing.js` | Google Play subscription (free `cordova-plugin-purchase`) |
 | `www/js/app.js` | All the screens |
 | `www/privacy.html` | Privacy policy page |
