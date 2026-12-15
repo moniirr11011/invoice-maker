@@ -104,83 +104,104 @@
       return svg('<rect x="0" y="40" width="300" height="16" fill="' + p + '"/><rect x="0" y="62" width="200" height="8" fill="' + s + '"/><rect x="0" y="76" width="120" height="8" fill="' + a + '"/>', 90) +
         svgB('<rect x="494" y="1080" width="300" height="16" fill="' + p + '"/><rect x="594" y="1102" width="200" height="8" fill="' + s + '"/>');
     },
+    wood: function (p) {
+      var g = '';
+      for (var i = 0; i < 26; i++) { var y = 4 + i * 7.5; g += '<path d="M0 ' + y + ' C 200 ' + (y - 6 + (i % 3) * 4) + ', 420 ' + (y + 8 - (i % 4) * 3) + ', 794 ' + (y - 2) + '" stroke="#000" stroke-opacity="' + (0.05 + (i % 5) * 0.03) + '" stroke-width="' + (1 + i % 3) + '" fill="none"/>'; }
+      return svg('<defs><filter id="wdf"><feTurbulence type="fractalNoise" baseFrequency="0.004 0.18" numOctaves="3" seed="7"/><feColorMatrix values="0 0 0 0 0.35  0 0 0 0 0.2  0 0 0 0 0.08  0 0 0 .55 0"/></filter></defs>' +
+        '<rect width="794" height="190" fill="#8B5A2B"/><rect width="794" height="190" filter="url(#wdf)"/>' + g + '<rect y="186" width="794" height="6" fill="' + p + '"/>', 200);
+    },
+    brick: function (p) {
+      var b = '';
+      for (var r = 0; r < 7; r++) for (var c = -1; c < 13; c++) { var x = c * 66 + (r % 2 ? 33 : 0), y = r * 27; b += '<rect x="' + (x + 2) + '" y="' + (y + 2) + '" width="62" height="23" rx="2" fill="' + ['#9A3B2E', '#A8452F', '#8C3326', '#B0503A'][(r * 3 + c + 8) % 4] + '"/>'; }
+      return svg('<rect width="794" height="190" fill="#D9C7B8"/>' + b + '<rect width="794" height="190" fill="#000" opacity=".25"/><rect y="186" width="794" height="6" fill="' + p + '"/>', 200);
+    },
+    marble: function (p, s) {
+      return svg('<defs><filter id="mbf"><feTurbulence type="turbulence" baseFrequency="0.006 0.012" numOctaves="4" seed="3"/><feColorMatrix values="0 0 0 0 0.55  0 0 0 0 0.62  0 0 0 0 0.68  0 0 0 -2.6 1.5"/></filter></defs>' +
+        '<rect width="794" height="230" fill="#F7F8FA"/><rect width="794" height="230" filter="url(#mbf)" opacity=".8"/><rect y="226" width="794" height="4" fill="' + p + '"/>', 232);
+    },
+    watercolor: function (p, s, a) {
+      return svg('<defs><filter id="wcf" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.012" numOctaves="3" seed="11"/><feDisplacementMap in="SourceGraphic" scale="60"/><feGaussianBlur stdDeviation="6"/></filter></defs>' +
+        '<g filter="url(#wcf)" opacity=".55"><ellipse cx="640" cy="40" rx="230" ry="120" fill="' + s + '"/><ellipse cx="760" cy="150" rx="140" ry="90" fill="' + a + '"/><ellipse cx="480" cy="-10" rx="160" ry="80" fill="' + p + '"/></g>', 300) +
+        svgB('<defs><filter id="wcf2" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency="0.012" numOctaves="3" seed="5"/><feDisplacementMap in="SourceGraphic" scale="60"/><feGaussianBlur stdDeviation="6"/></filter></defs><g filter="url(#wcf2)" opacity=".45"><ellipse cx="80" cy="1120" rx="220" ry="110" fill="' + s + '"/></g>');
+    },
+    halftone: function (p, s, a) {
+      var d = '';
+      for (var y = 8; y < 190; y += 14) for (var x = 8; x < 794; x += 14) { var r = Math.max(0, (x - 360) / 434) * 5.2; if (r > 0.4) d += '<circle cx="' + x + '" cy="' + y + '" r="' + r.toFixed(1) + '"/>'; }
+      return svg('<rect width="794" height="190" fill="' + p + '"/><g fill="' + a + '" opacity=".55">' + d + '</g>', 200);
+    },
+    topo: function (p, s) {
+      var t = '';
+      for (var i = 0; i < 12; i++) t += '<ellipse cx="' + (600 + i * 3) + '" cy="' + (70 - i * 2) + '" rx="' + (40 + i * 34) + '" ry="' + (20 + i * 16) + '" transform="rotate(' + (-8 + i) + ' 600 70)"/>';
+      return svg('<rect width="794" height="190" fill="' + p + '"/><g fill="none" stroke="' + s + '" stroke-width="1.6" opacity=".55">' + t + '</g>', 200);
+    },
+    neon: function (p, s, a) {
+      return svg('<rect width="794" height="190" fill="#0B1020"/><g fill="none" stroke-width="3" stroke-linecap="round">' +
+        '<path d="M420 160 L520 60 L640 60 L700 0" stroke="' + s + '"/><path d="M470 190 L560 100 L794 100" stroke="' + a + '"/><path d="M600 190 L660 130 L794 130" stroke="' + s + '" opacity=".7"/>' +
+        '<circle cx="520" cy="60" r="6" fill="' + a + '"/><circle cx="560" cy="100" r="6" fill="' + s + '"/><circle cx="660" cy="130" r="5" fill="' + a + '"/></g><rect y="186" width="794" height="4" fill="' + s + '"/>', 200);
+    },
+    confetti: function (p, s, a) {
+      var c = '', cols = [p, s, a];
+      for (var i = 0; i < 46; i++) { var x = (i * 137) % 794, y = (i * 53) % 210; var col = cols[i % 3]; c += i % 3 === 0 ? '<circle cx="' + x + '" cy="' + y + '" r="' + (3 + i % 4) + '" fill="' + col + '"/>' : '<rect x="' + x + '" y="' + y + '" width="' + (6 + i % 5) + '" height="4" rx="2" fill="' + col + '" transform="rotate(' + (i * 37 % 180) + ' ' + x + ' ' + y + ')"/>'; }
+      return svg('<g opacity=".75">' + c + '</g>', 220) + svgB('<g opacity=".6">' + c.replace(/cy="(\d+)"/g, function (m, v) { return 'cy="' + (1123 - v / 2) + '"'; }).replace(/y="(\d+)" width/g, function (m, v) { return 'y="' + (1123 - v / 2) + '" width'; }) + '</g>');
+    },
     gradside: function (p, s, a) { return svg('<circle cx="61" cy="120" r="34" fill="' + a + '"/>', 160); }
   };
   // Header text sits on the colored shape for these decorations
-  var ON_COLOR = { band: 1, darkhead: 1, gradband: 1, split: 1, mesh: 1, stripes: 1, wave: 1 };
+  var ON_COLOR = { band: 1, darkhead: 1, gradband: 1, split: 1, mesh: 1, stripes: 1, wave: 1, wood: 1, brick: 1, halftone: 1, topo: 1, neon: 1 };
 
-  // ---------- Template catalogue ----------
-  // [id, category, layout, deco, palette, font, table, pro?]
-  var DEF = [
-    // Simple
-    ['s01', 'simple', 'L', 'none', 'ink', 'sans', 'line', 0], ['s02', 'simple', 'L', 'topbar', 'royal', 'sans', 'solid', 0],
-    ['s03', 'simple', 'R', 'none', 'teal', 'sans', 'stripe', 0], ['s04', 'simple', 'L', 'topbar', 'crimson', 'sans', 'line', 0],
-    ['s05', 'simple', 'R', 'bars', 'emerald', 'sans', 'solid', 1], ['s06', 'simple', 'L', 'none', 'slate', 'mono', 'grid', 1],
-    ['s07', 'simple', 'L', 'topbar', 'violet', 'sans', 'stripe', 1], ['s08', 'simple', 'R', 'none', 'orange', 'sans', 'line', 1],
-    ['s09', 'simple', 'L', 'dots', 'sky', 'sans', 'solid', 1], ['s10', 'simple', 'R', 'topbar', 'charcoal', 'sans', 'grid', 1],
-    ['s11', 'simple', 'L', 'none', 'forest', 'serif', 'line', 1], ['s12', 'simple', 'L', 'bars', 'pink', 'sans', 'stripe', 1],
-    ['s13', 'simple', 'R', 'topbar', 'cyan', 'sans', 'solid', 1], ['s14', 'simple', 'L', 'none', 'amber', 'sans', 'stripe', 1],
-    ['s15', 'simple', 'R', 'dots', 'steel', 'mono', 'line', 1],
-    // Classic
-    ['c01', 'classic', 'C', 'frame', 'navy', 'serif', 'line', 0], ['c02', 'classic', 'C', 'topbar', 'wine', 'serif', 'grid', 0],
-    ['c03', 'classic', 'L', 'side', 'forest', 'serif', 'stripe', 0], ['c04', 'classic', 'C', 'frame', 'brown', 'serif', 'solid', 1],
-    ['c05', 'classic', 'L', 'frame', 'ink', 'serif', 'grid', 1], ['c06', 'classic', 'C', 'side', 'plum', 'serif', 'line', 1],
-    ['c07', 'classic', 'R', 'frame', 'gold', 'serif', 'stripe', 1], ['c08', 'classic', 'C', 'topbar', 'teal', 'serif', 'solid', 1],
-    ['c09', 'classic', 'L', 'side', 'coffee', 'serif', 'grid', 1], ['c10', 'classic', 'C', 'frame', 'slate', 'serif', 'stripe', 1],
-    ['c11', 'classic', 'R', 'side', 'red', 'serif', 'line', 1], ['c12', 'classic', 'C', 'frame', 'olive', 'serif', 'solid', 1],
-    ['c13', 'classic', 'L', 'topbar', 'navy', 'mono', 'grid', 1], ['c14', 'classic', 'C', 'side', 'indigo', 'serif', 'stripe', 1],
-    ['c15', 'classic', 'R', 'frame', 'crimson', 'serif', 'solid', 1],
-    // Professional
-    ['p01', 'professional', 'H', 'band', 'navy', 'sans', 'solid', 0], ['p02', 'professional', 'H', 'darkhead', 'charcoal', 'sans', 'solid', 0],
-    ['p03', 'professional', 'H', 'split', 'teal', 'sans', 'stripe', 0], ['p04', 'professional', 'L', 'ribbon', 'indigo', 'sans', 'solid', 1],
-    ['p05', 'professional', 'H', 'band', 'graphite', 'sans', 'stripe', 1], ['p06', 'professional', 'H', 'darkhead', 'navy', 'sans', 'solid', 1],
-    ['p07', 'professional', 'H', 'split', 'crimson', 'sans', 'solid', 1], ['p08', 'professional', 'L', 'ribbon', 'emerald', 'sans', 'stripe', 1],
-    ['p09', 'professional', 'H', 'band', 'slate', 'sans', 'grid', 1], ['p10', 'professional', 'H', 'darkhead', 'brown', 'sans', 'solid', 1],
-    ['p11', 'professional', 'H', 'split', 'royal', 'sans', 'stripe', 1], ['p12', 'professional', 'L', 'ribbon', 'charcoal', 'sans', 'solid', 1],
-    ['p13', 'professional', 'H', 'band', 'forest', 'sans', 'solid', 1], ['p14', 'professional', 'H', 'darkhead', 'wine', 'sans', 'stripe', 1],
-    ['p15', 'professional', 'H', 'split', 'amber', 'sans', 'solid', 1], ['p16', 'professional', 'L', 'ribbon', 'steel', 'sans', 'grid', 1],
-    ['p17', 'professional', 'H', 'band', 'purple', 'sans', 'stripe', 1], ['p18', 'professional', 'H', 'darkhead', 'cyan', 'sans', 'solid', 1],
-    ['p19', 'professional', 'H', 'split', 'graphite', 'sans', 'solid', 1], ['p20', 'professional', 'H', 'band', 'teal', 'serif', 'solid', 1],
-    // Colorful
-    ['k01', 'colorful', 'H', 'gradband', 'ocean', 'sans', 'solid', 0], ['k02', 'colorful', 'L', 'circles', 'sunset', 'sans', 'solid', 1],
-    ['k03', 'colorful', 'L', 'blob', 'violet', 'sans', 'stripe', 1], ['k04', 'colorful', 'H', 'gradband', 'berry', 'sans', 'solid', 1],
-    ['k05', 'colorful', 'L', 'circles', 'mint', 'sans', 'stripe', 1], ['k06', 'colorful', 'L', 'wave', 'coral', 'sans', 'solid', 1],
-    ['k07', 'colorful', 'H', 'gradband', 'sunset', 'sans', 'stripe', 1], ['k08', 'colorful', 'L', 'blob', 'sky', 'sans', 'solid', 1],
-    ['k09', 'colorful', 'L', 'circles', 'magenta', 'sans', 'solid', 1], ['k10', 'colorful', 'L', 'wave', 'lime', 'sans', 'stripe', 1],
-    ['k11', 'colorful', 'H', 'gradband', 'emerald', 'sans', 'solid', 1], ['k12', 'colorful', 'L', 'blob', 'orange', 'sans', 'stripe', 1],
-    ['k13', 'colorful', 'L', 'circles', 'pink', 'sans', 'solid', 1], ['k14', 'colorful', 'L', 'wave', 'indigo', 'sans', 'solid', 1],
-    ['k15', 'colorful', 'H', 'gradband', 'plum', 'sans', 'stripe', 1], ['k16', 'colorful', 'L', 'blob', 'teal', 'sans', 'solid', 1],
-    ['k17', 'colorful', 'L', 'circles', 'amber', 'sans', 'stripe', 1], ['k18', 'colorful', 'L', 'wave', 'crimson', 'sans', 'solid', 1],
-    ['k19', 'colorful', 'H', 'gradband', 'cyan', 'sans', 'solid', 1], ['k20', 'colorful', 'L', 'blob', 'purple', 'sans', 'solid', 1],
-    // Geometric
-    ['g01', 'geometric', 'L', 'diag', 'navy', 'sans', 'solid', 0], ['g02', 'geometric', 'H', 'mesh', 'indigo', 'sans', 'solid', 1],
-    ['g03', 'geometric', 'L', 'corners', 'teal', 'sans', 'stripe', 1], ['g04', 'geometric', 'H', 'stripes', 'charcoal', 'sans', 'solid', 1],
-    ['g05', 'geometric', 'L', 'hex', 'emerald', 'sans', 'solid', 1], ['g06', 'geometric', 'L', 'chevron', 'royal', 'sans', 'stripe', 1],
-    ['g07', 'geometric', 'L', 'diag', 'crimson', 'sans', 'solid', 1], ['g08', 'geometric', 'H', 'mesh', 'teal', 'sans', 'stripe', 1],
-    ['g09', 'geometric', 'L', 'corners', 'orange', 'sans', 'solid', 1], ['g10', 'geometric', 'H', 'stripes', 'navy', 'sans', 'stripe', 1],
-    ['g11', 'geometric', 'L', 'hex', 'purple', 'sans', 'solid', 1], ['g12', 'geometric', 'L', 'chevron', 'forest', 'sans', 'solid', 1],
-    ['g13', 'geometric', 'L', 'diag', 'amber', 'sans', 'stripe', 1], ['g14', 'geometric', 'H', 'mesh', 'wine', 'sans', 'solid', 1],
-    ['g15', 'geometric', 'L', 'corners', 'violet', 'sans', 'solid', 1], ['g16', 'geometric', 'H', 'stripes', 'emerald', 'sans', 'solid', 1],
-    ['g17', 'geometric', 'L', 'hex', 'sky', 'sans', 'stripe', 1], ['g18', 'geometric', 'L', 'chevron', 'graphite', 'sans', 'solid', 1],
-    ['g19', 'geometric', 'L', 'diag', 'mint', 'sans', 'solid', 1], ['g20', 'geometric', 'H', 'mesh', 'slate', 'sans', 'stripe', 1],
-    // Creative
-    ['r01', 'creative', 'L', 'arc', 'coral', 'sans', 'solid', 1], ['r02', 'creative', 'L', 'gradside', 'violet', 'sans', 'stripe', 1],
-    ['r03', 'creative', 'L', 'wave', 'ocean', 'serif', 'solid', 1], ['r04', 'creative', 'L', 'arc', 'teal', 'sans', 'stripe', 1],
-    ['r05', 'creative', 'L', 'blob', 'berry', 'serif', 'solid', 1], ['r06', 'creative', 'L', 'gradside', 'sunset', 'sans', 'solid', 1],
-    ['r07', 'creative', 'L', 'dots', 'plum', 'mono', 'stripe', 1], ['r08', 'creative', 'L', 'arc', 'navy', 'serif', 'solid', 1],
-    ['r09', 'creative', 'L', 'wave', 'magenta', 'sans', 'stripe', 1], ['r10', 'creative', 'L', 'gradside', 'emerald', 'sans', 'solid', 1],
-    ['r11', 'creative', 'L', 'blob', 'gold', 'serif', 'solid', 1], ['r12', 'creative', 'L', 'arc', 'purple', 'sans', 'solid', 1],
-    ['r13', 'creative', 'L', 'dots', 'coral', 'sans', 'stripe', 1], ['r14', 'creative', 'L', 'wave', 'forest', 'serif', 'solid', 1],
-    ['r15', 'creative', 'L', 'gradside', 'ocean', 'sans', 'stripe', 1]
-  ];
-  var RECOMMEND = ['p01', 'g01', 'k01', 'p02', 's02', 'c01', 'g02', 'k02', 'p03', 'r01', 'g04', 'k06', 'p04', 'r02', 'g05', 'k04'];
+  /* Layouts: L logo left/title right · R title left · C centred classic · H header text on colour band
+     S side panel · K dark page · Q cards · B big "amount due" banner · F totals in a footer band · M minimal · V vertical title */
+  // [layout, decoration, table, font, page shading]
+  var STYLES = {
+    simple: [['L', 'none', 'line', 'sans', ''], ['L', 'topbar', 'solid', 'sans', ''], ['R', 'none', 'stripe', 'sans', ''], ['M', 'none', 'line', 'sans', ''],
+             ['Q', 'none', 'solid', 'sans', 'tint'], ['B', 'topbar', 'line', 'sans', ''], ['S', 'none', 'line', 'sans', ''], ['C', 'none', 'grid', 'sans', ''],
+             ['M', 'topbar', 'line', 'mono', ''], ['L', 'bars', 'stripe', 'sans', ''], ['V', 'none', 'line', 'sans', ''], ['L', 'dots', 'solid', 'sans', ''],
+             ['Q', 'topbar', 'line', 'sans', 'tint'], ['F', 'none', 'line', 'sans', ''], ['M', 'none', 'grid', 'serif', '']],
+    classic: [['C', 'frame', 'line', 'serif', ''], ['C', 'topbar', 'grid', 'serif', 'tint'], ['L', 'side', 'stripe', 'serif', ''], ['R', 'frame', 'solid', 'serif', ''],
+              ['V', 'frame', 'line', 'serif', ''], ['S', 'none', 'line', 'serif', ''], ['B', 'frame', 'grid', 'serif', ''], ['M', 'frame', 'line', 'mono', ''],
+              ['C', 'side', 'solid', 'serif', 'lines'], ['Q', 'frame', 'line', 'serif', 'tint'], ['F', 'frame', 'line', 'serif', ''], ['C', 'marble', 'line', 'serif', ''],
+              ['L', 'frame', 'grid', 'serif', 'grid'], ['R', 'side', 'stripe', 'serif', ''], ['C', 'topbar', 'line', 'mono', '']],
+    professional: [['H', 'band', 'solid', 'sans', ''], ['H', 'darkhead', 'solid', 'sans', ''], ['H', 'split', 'stripe', 'sans', ''], ['L', 'ribbon', 'solid', 'sans', ''],
+                   ['S', 'none', 'solid', 'sans', ''], ['K', 'none', 'solid', 'sans', ''], ['F', 'band', 'line', 'sans', ''], ['B', 'darkhead', 'solid', 'sans', ''],
+                   ['H', 'mesh', 'stripe', 'sans', ''], ['S', 'topbar', 'stripe', 'sans', ''], ['K', 'ribbon', 'solid', 'sans', ''], ['H', 'band', 'grid', 'sans', 'grid'],
+                   ['F', 'darkhead', 'line', 'sans', ''], ['B', 'split', 'solid', 'sans', ''], ['Q', 'darkhead', 'solid', 'sans', 'tint'], ['S', 'none', 'grid', 'mono', ''],
+                   ['H', 'stripes', 'solid', 'sans', ''], ['K', 'topbar', 'stripe', 'sans', ''], ['F', 'split', 'line', 'sans', ''], ['H', 'halftone', 'solid', 'sans', '']],
+    colorful: [['H', 'gradband', 'solid', 'sans', ''], ['L', 'circles', 'solid', 'sans', ''], ['L', 'blob', 'stripe', 'sans', ''], ['L', 'wave', 'solid', 'sans', ''],
+               ['L', 'watercolor', 'solid', 'sans', ''], ['L', 'confetti', 'stripe', 'sans', ''], ['Q', 'gradband', 'solid', 'sans', 'tint'], ['B', 'gradband', 'solid', 'sans', ''],
+               ['S', 'none', 'stripe', 'sans', 'dots'], ['F', 'wave', 'line', 'sans', ''], ['K', 'neon', 'solid', 'sans', ''], ['H', 'halftone', 'stripe', 'sans', ''],
+               ['L', 'circles', 'solid', 'sans', 'dots'], ['B', 'circles', 'solid', 'sans', ''], ['Q', 'blob', 'solid', 'sans', 'tint'], ['F', 'gradband', 'line', 'sans', ''],
+               ['L', 'watercolor', 'stripe', 'serif', ''], ['H', 'gradband', 'solid', 'sans', 'marble'], ['L', 'confetti', 'solid', 'sans', 'waves'], ['K', 'circles', 'solid', 'sans', '']],
+    geometric: [['L', 'diag', 'solid', 'sans', ''], ['H', 'mesh', 'solid', 'sans', ''], ['L', 'corners', 'stripe', 'sans', ''], ['H', 'stripes', 'solid', 'sans', ''],
+                ['L', 'hex', 'solid', 'sans', ''], ['L', 'chevron', 'stripe', 'sans', ''], ['H', 'topo', 'solid', 'sans', ''], ['H', 'halftone', 'solid', 'sans', ''],
+                ['S', 'none', 'solid', 'sans', 'triangles'], ['K', 'diag', 'solid', 'sans', ''], ['F', 'chevron', 'line', 'sans', ''], ['B', 'mesh', 'solid', 'sans', ''],
+                ['Q', 'corners', 'solid', 'sans', 'tint'], ['L', 'hex', 'stripe', 'sans', 'triangles'], ['H', 'mesh', 'grid', 'sans', 'grid'], ['V', 'diag', 'line', 'sans', ''],
+                ['K', 'hex', 'solid', 'sans', ''], ['F', 'stripes', 'line', 'sans', ''], ['B', 'corners', 'solid', 'sans', ''], ['L', 'diag', 'grid', 'sans', 'grid']],
+    creative: [['L', 'arc', 'solid', 'sans', ''], ['L', 'gradside', 'stripe', 'sans', ''], ['L', 'wave', 'solid', 'serif', ''], ['H', 'wood', 'solid', 'serif', ''],
+               ['H', 'brick', 'solid', 'sans', ''], ['L', 'marble', 'line', 'serif', 'marble'], ['K', 'neon', 'stripe', 'mono', ''], ['L', 'watercolor', 'solid', 'serif', 'marble'],
+               ['H', 'topo', 'stripe', 'sans', ''], ['V', 'arc', 'solid', 'sans', ''], ['Q', 'confetti', 'solid', 'sans', 'tint'], ['F', 'wood', 'line', 'serif', ''],
+               ['L', 'blob', 'solid', 'serif', 'marble'], ['B', 'brick', 'solid', 'sans', ''], ['M', 'watercolor', 'line', 'serif', '']]
+  };
+  var PALS = {
+    simple: ['ink', 'royal', 'teal', 'slate', 'emerald', 'crimson', 'indigo', 'charcoal', 'steel', 'violet', 'forest', 'orange', 'sky', 'navy', 'coffee'],
+    classic: ['navy', 'wine', 'forest', 'brown', 'ink', 'plum', 'gold', 'coffee', 'slate', 'olive', 'teal', 'steel', 'red', 'indigo', 'charcoal'],
+    professional: ['navy', 'charcoal', 'teal', 'indigo', 'slate', 'royal', 'graphite', 'brown', 'indigo', 'navy', 'emerald', 'steel', 'wine', 'crimson', 'cyan', 'forest', 'charcoal', 'amber', 'purple', 'ocean'],
+    colorful: ['ocean', 'sunset', 'violet', 'coral', 'berry', 'magenta', 'emerald', 'sunset', 'pink', 'mint', 'violet', 'orange', 'lime', 'magenta', 'sky', 'plum', 'coral', 'cyan', 'amber', 'pink'],
+    geometric: ['navy', 'indigo', 'teal', 'charcoal', 'emerald', 'royal', 'forest', 'crimson', 'violet', 'cyan', 'graphite', 'wine', 'orange', 'purple', 'slate', 'amber', 'mint', 'navy', 'sky', 'teal'],
+    creative: ['coral', 'violet', 'ocean', 'gold', 'red', 'slate', 'cyan', 'berry', 'forest', 'purple', 'sunset', 'brown', 'plum', 'orange', 'teal']
+  };
+  var FREE = { s01: 1, s02: 1, s03: 1, s04: 1, c01: 1, c02: 1, c03: 1, p01: 1, p02: 1, p03: 1, k01: 1, g01: 1 };
+  var PREFIX = { simple: 's', classic: 'c', professional: 'p', colorful: 'k', geometric: 'g', creative: 'r' };
+  var LIST = [];
+  Object.keys(STYLES).forEach(function (cat) {
+    STYLES[cat].forEach(function (st, i) {
+      var id = PREFIX[cat] + ('0' + (i + 1)).slice(-2), palName = PALS[cat][i % PALS[cat].length], pal = PAL[palName];
+      LIST.push({ id: id, cat: cat, layout: st[0], deco: st[1], table: st[2], font: st[3], shade: st[4], palette: palName, p: pal[0], s: pal[1], a: pal[2], pro: !FREE[id] });
+    });
+  });
+  var RECOMMEND = ['p01', 'p05', 'k05', 'r04', 'g07', 'p06', 's05', 'c01', 'k11', 'r05', 'g02', 'p07', 'k06', 'r07', 'c06', 'g11'];
   var CATS = [['recommend', 'Recommend'], ['simple', 'Simple'], ['classic', 'Classic'], ['professional', 'Professional'],
               ['colorful', 'Colorful'], ['geometric', 'Geometric'], ['creative', 'Creative']];
 
-  var LIST = DEF.map(function (d) {
-    var pal = PAL[d[4]];
-    return { id: d[0], cat: d[1], layout: d[2], deco: d[3], palette: d[4], p: pal[0], s: pal[1], a: pal[2], font: d[5], table: d[6], pro: !!d[7] };
-  });
   var BY_ID = {}; LIST.forEach(function (t) { BY_ID[t.id] = t; });
 
   function list(cat) {
@@ -259,7 +280,7 @@
     var tpl = get(st.templateId || doc.templateId);
     var p = st.color || tpl.p;
     var s = st.color ? shade(st.color, 0.35) : tpl.s;
-    var a = st.color ? (tpl.a) : tpl.a;
+    var a = tpl.a;
     var font = FONTS[st.font || tpl.font] || FONTS.sans;
     var sz = st.sizes || {};
     var kT = SIZE[sz.title || 'M'], kI = SIZE[sz.info || 'M'], kP = SIZE[sz.party || 'M'];
@@ -269,60 +290,55 @@
     var t = C.calcTotals(doc);
     var cur = doc.currency;
     var m = function (v) { return C.formatMoney(v, cur); };
-    var onColor = !!ON_COLOR[tpl.deco];
+    var L = tpl.layout;
+    var onColor = !!ON_COLOR[tpl.deco] && L !== 'S' && L !== 'V';
     var title = { invoice: 'INVOICE', estimate: 'ESTIMATE', receipt: 'RECEIPT' }[doc.type] || 'INVOICE';
+    if (L === 'M') title = title.toLowerCase();
     var status = C.displayStatus(doc);
     var anyTax = (doc.items || []).some(function (it) { return C.num(it.taxRate); });
     var anyDisc = (doc.items || []).some(function (it) { return it.discType && C.num(it.discValue); });
+    var shadeKind = st.shading != null && st.shading !== '' ? st.shading : (tpl.shade || 'none');
 
-    var vars = '--p:' + p + ';--s:' + s + ';--a:' + a + ';--pl:' + shade(p, 0.9) + ';--pd:' + shade(p, -0.25) + ';font-family:' + font + ';' +
+    var vars = '--p:' + p + ';--s:' + s + ';--a:' + a + ';--pl:' + shade(p, 0.9) + ';--pd:' + shade(p, -0.25) + ';--pm:' + shade(p, 0.75) + ';font-family:' + font + ';' +
       '--kt:' + kT + ';--ki:' + kI + ';--kp:' + kP + ';';
-    var h = '<div class="inv L-' + tpl.layout + ' D-' + tpl.deco + ' T-' + tpl.table + (onColor ? ' oncolor' : '') + '" style="' + vars + '">';
-    h += shadingSVG(st.shading, p, s);
-    h += (DECO[tpl.deco] || DECO.none)(p, s, a);
+    var h = '<div class="inv L-' + L + ' D-' + tpl.deco + ' T-' + tpl.table + (onColor ? ' oncolor' : '') + '" style="' + vars + '">';
+    h += shadingSVG(shadeKind, p, s);
+    if (L !== 'S') h += (DECO[tpl.deco] || DECO.none)(p, s, a);
 
-    // Header
+    // pieces
     var logo = show.logo && biz.logo ? '<img class="logo" src="' + biz.logo + '" alt="">' : '';
     var bizLines = [biz.address, biz.phone, biz.email, biz.website, biz.taxId ? 'Tax ID: ' + biz.taxId : ''].filter(Boolean).map(esc).join('<br>');
+    if (L === 'M') bizLines = bizLines.replace(/<br>/g, ' &nbsp;·&nbsp; ');
     var bizBlock = '<div class="biz">' + logo + '<div class="bizname">' + esc(biz.name || 'Your Business') + '</div><div class="bizinfo">' + bizLines + '</div></div>';
     var titleBlock = '<div class="ttl">' + title + '</div>';
-    h += '<div class="head">' + (tpl.layout === 'R' ? titleBlock + bizBlock : (tpl.layout === 'C' ? titleBlock + bizBlock : bizBlock + titleBlock)) + '</div>';
-
-    // Parties + meta
     var cl = doc.client || {};
     var metaRows = [[doc.type === 'estimate' ? 'Estimate #' : (doc.type === 'receipt' ? 'Receipt #' : 'Invoice #'), doc.number], ['Date', C.formatDate(doc.date, df)]];
     if (doc.type === 'invoice') metaRows.push(['Due date', doc.terms === 'receipt' ? 'On receipt' : C.formatDate(doc.dueDate, df)]);
     if (doc.type === 'estimate' && doc.dueDate) metaRows.push(['Valid until', C.formatDate(doc.dueDate, df)]);
     if (doc.po) metaRows.push(['P.O. #', doc.po]);
     if (doc.type === 'receipt' && doc.paymentMethod) metaRows.push(['Paid by', doc.paymentMethod]);
-    h += '<div class="parties"><div class="billto"><div class="lbl">' + (doc.type === 'receipt' ? 'Received from' : 'Bill to') + '</div>' +
-      '<div class="clname">' + esc(cl.name || '—') + '</div><div class="clinfo">' + [cl.address, cl.phone, cl.email].filter(Boolean).map(esc).join('<br>') + '</div></div>' +
-      '<table class="meta">' + metaRows.map(function (r) { return '<tr><td>' + esc(r[0]) + '</td><td>' + esc(r[1]) + '</td></tr>'; }).join('') + '</table></div>';
+    var billTo = '<div class="billto"><div class="lbl">' + (doc.type === 'receipt' ? 'Received from' : 'Bill to') + '</div>' +
+      '<div class="clname">' + esc(cl.name || '—') + '</div><div class="clinfo">' + [cl.address, cl.phone, cl.email].filter(Boolean).map(esc).join('<br>') + '</div></div>';
+    var meta = '<table class="meta">' + metaRows.map(function (r) { return '<tr><td>' + esc(r[0]) + '</td><td>' + esc(r[1]) + '</td></tr>'; }).join('') + '</table>';
 
-    // Items
-    h += '<table class="items"><thead><tr><th class="c-no">#</th><th class="c-desc">Description</th><th class="c-qty">Qty</th><th class="c-rate">Price</th>' +
+    var items = '<table class="items"><thead><tr><th class="c-no">#</th><th class="c-desc">Description</th><th class="c-qty">Qty</th><th class="c-rate">Price</th>' +
       (anyDisc ? '<th class="c-disc">Disc.</th>' : '') + (anyTax ? '<th class="c-tax">Tax</th>' : '') + '<th class="c-amt">Amount</th></tr></thead><tbody>';
     (doc.items || []).forEach(function (it, i) {
       var ld = t.lineDetail[i];
       var name = it.name || it.desc || 'Item';
       var desc = it.name && it.desc ? '<div class="idesc">' + nl(it.desc) + '</div>' : '';
-      h += '<tr><td class="c-no">' + (i + 1) + '</td><td class="c-desc"><div class="iname">' + esc(name) + '</div>' + desc + '</td>' +
+      items += '<tr><td class="c-no">' + (i + 1) + '</td><td class="c-desc"><div class="iname">' + esc(name) + '</div>' + desc + '</td>' +
         '<td class="c-qty">' + C.num(it.qty) + (it.unit ? ' <span class="unit">' + esc(it.unit) + '</span>' : '') + '</td>' +
         '<td class="c-rate">' + m(it.rate) + '</td>' +
         (anyDisc ? '<td class="c-disc">' + (ld.discount ? '-' + m(ld.discount) : '') + '</td>' : '') +
         (anyTax ? '<td class="c-tax">' + (C.num(it.taxRate) ? C.num(it.taxRate) + '%' : '') + '</td>' : '') +
         '<td class="c-amt">' + m(ld.net) + '</td></tr>';
     });
-    h += '</tbody></table>';
+    items += '</tbody></table>';
 
-    // Payment info + totals
     var pms = (ctx.paymentMethods || []).filter(Boolean);
-    var payHtml = '';
-    if (pms.length && doc.type !== 'estimate') {
-      payHtml = '<div class="paybox"><div class="lbl">Payment method</div>' + pms.map(function (pm) {
-        return '<div class="pm"><b>' + esc(pm.label) + '</b><div>' + nl(pm.details) + '</div></div>';
-      }).join('') + '</div>';
-    }
+    var payHtml = pms.length && doc.type !== 'estimate' ? '<div class="paybox"><div class="lbl">Payment method</div>' + pms.map(function (pm) {
+      return '<div class="pm"><b>' + esc(pm.label) + '</b><div>' + nl(pm.details) + '</div></div>'; }).join('') + '</div>' : '';
     var rows = '<div class="tr"><span>Subtotal</span><span>' + m(t.subtotal) + '</span></div>';
     if (t.discount) rows += '<div class="tr"><span>Discount' + (doc.discountType === 'percent' ? ' (' + C.num(doc.discountValue) + '%)' : '') + '</span><span>-' + m(t.discount) + '</span></div>';
     if (t.itemTax) rows += '<div class="tr"><span>Tax</span><span>' + m(t.itemTax) + '</span></div>';
@@ -334,26 +350,44 @@
       rows += '<div class="tr due"><span>Balance due</span><span>' + m(t.balance) + '</span></div>';
     }
     var stampHtml = (show.stamp && status === 'paid' && doc.type !== 'estimate') ? '<div class="stamp">PAID' + (doc.paidDate ? '<small>' + esc(C.formatDate(doc.paidDate, df)) + '</small>' : '') + '</div>' : '';
-    h += '<div class="lower">' + (payHtml || '<div></div>') + stampHtml + '<div class="totals">' + rows + '</div></div>';
+    var lower = '<div class="lower">' + (payHtml || '<div></div>') + stampHtml + '<div class="totals">' + rows + '</div></div>';
 
-    // Notes + signature
     var termsText = doc.terms_text || '';
     var notes = (doc.notes ? '<div class="lbl">Notes</div><div class="ntext">' + nl(doc.notes) + '</div>' : '') +
                 (termsText ? '<div class="lbl">Terms</div><div class="ntext">' + nl(termsText) + '</div>' : '');
     var sig = '';
     if (show.signature && ctx.signature) sig = '<div class="sig"><img src="' + ctx.signature + '" alt=""><div class="sigline"></div><div class="signame">' + esc(ctx.signatureName || 'Authorised signature') + '</div></div>';
-    else if (ctx.sample && show.signature) sig = '<div class="sig"><svg width="170" height="60" viewBox="0 0 170 60"><path d="M8 40 C 25 5, 35 60, 50 30 S 75 10, 80 38 S 110 50, 120 20 S 150 40, 162 28" fill="none" stroke="#1F2937" stroke-width="2.4" stroke-linecap="round"/></svg><div class="sigline"></div><div class="signame">Authorised signature</div></div>';
-    if (notes || sig) h += '<div class="bottom"><div class="notes">' + notes + '</div>' + sig + '</div>';
+    else if (ctx.sample && show.signature) sig = '<div class="sig"><svg width="170" height="60" viewBox="0 0 170 60"><path d="M8 40 C 25 5, 35 60, 50 30 S 75 10, 80 38 S 110 50, 120 20 S 150 40, 162 28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><div class="sigline"></div><div class="signame">Authorised signature</div></div>';
+    var bottom = (notes || sig) ? '<div class="bottom"><div class="notes">' + notes + '</div>' + sig + '</div>' : '';
+    var amountBanner = '<div class="amtbanner"><div><div class="ab-k">' + (doc.type === 'invoice' ? 'Amount due' : 'Total') + '</div><div class="ab-v">' + m(doc.type === 'invoice' ? t.balance : t.total) + '</div></div>' +
+      '<div class="ab-r">' + (doc.type === 'invoice' ? (doc.terms === 'receipt' ? 'Due on receipt' : 'Due ' + esc(C.formatDate(doc.dueDate, df))) : esc(C.formatDate(doc.date, df))) + '<br><b>' + esc(doc.number) + '</b></div></div>';
 
-    // Paid stamp
+    // assemble by layout
+    if (L === 'S') {
+      h += '<div class="sidepanel">' + logo + '<div class="bizname">' + esc(biz.name || 'Your Business') + '</div><div class="bizinfo">' + bizLines + '</div>' +
+        '<div class="sp-sec">' + billTo + '</div><div class="sp-sec">' + meta + '</div>' + (payHtml ? '<div class="sp-sec">' + payHtml + '</div>' : '') + '</div>';
+      h += '<div class="mainp">' + titleBlock + items + '<div class="lower"><div></div>' + stampHtml + '<div class="totals">' + rows + '</div></div>' + bottom + '</div>';
+    } else if (L === 'V') {
+      h += '<div class="vtitle"><svg width="84" height="1123" viewBox="0 0 84 1123"><text x="0" y="0" transform="translate(' + Math.round(42 + 15 * kT) + ' 561) rotate(-90)" text-anchor="middle" font-size="' + Math.round(44 * kT) + '" font-weight="900" letter-spacing="14" fill="#fff" font-family="Arial, sans-serif">' + title + '</text></svg></div>';
+      h += '<div class="head">' + bizBlock + meta + '</div><div class="parties">' + billTo + '</div>' + items + lower + bottom;
+    } else if (L === 'Q') {
+      h += '<div class="head">' + bizBlock + titleBlock + '</div>';
+      h += '<div class="parties"><div class="qcard">' + billTo + '</div><div class="qcard">' + meta + '</div></div>';
+      h += '<div class="qcard qitems">' + items + '</div>' + lower + bottom;
+    } else if (L === 'F') {
+      h += '<div class="head">' + bizBlock + titleBlock + '</div><div class="parties">' + billTo + meta + '</div>' + items;
+      h += '<div class="fband">' + lower + bottom + '</div>';
+    } else {
+      var head = L === 'R' ? titleBlock + bizBlock : (L === 'C' ? titleBlock + bizBlock : bizBlock + titleBlock);
+      if (L === 'M') head = titleBlock + bizBlock;
+      h += '<div class="head">' + head + '</div>';
+      if (L === 'B') h += amountBanner;
+      h += '<div class="parties">' + billTo + meta + '</div>' + items + lower + bottom;
+    }
     if (show.footer) h += '<div class="thanks">Thank you for your business!</div>';
     if (!ctx.premium && !ctx.sample) h += '<div class="madewith">Made with Invoice Maker</div>';
     h += '</div>';
-
-    // Attachments as extra pages
-    (ctx.attachments || []).forEach(function (src) {
-      h += '<div class="inv attach-page"><img src="' + src + '" alt=""></div>';
-    });
+    (ctx.attachments || []).forEach(function (src) { h += '<div class="inv attach-page"><img src="' + src + '" alt=""></div>'; });
     return h;
   }
 
