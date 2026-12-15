@@ -34,6 +34,7 @@
       d.clients = Array.isArray(data.clients) ? data.clients : [];
       d.products = Array.isArray(data.products) ? data.products : [];
       d.premium = !!data.premium;
+      d.promo = data.promo || '';
       var s = data.settings || {};
       Object.keys(d.settings).forEach(function (k) {
         if (s[k] === undefined) return;

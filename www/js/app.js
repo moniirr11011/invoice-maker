@@ -7,6 +7,7 @@
   var view = $('#view');
   var LABEL = { invoice: 'Invoice', estimate: 'Estimate', receipt: 'Receipt' };
   var COLORS = ['#3730A3', '#0F766E', '#1D4ED8', '#B91C1C', '#C2410C', '#7E22CE', '#111827', '#15803D'];
+  var PROMO_CODES = ['PLAYREVIEW2026']; // unlocks Premium on this device (for Google Play review / giveaways)
   var cur = null;          // document being edited
   var docFilter = 'all', docSearch = '';
 
@@ -613,7 +614,8 @@
       '<input type="file" id="s_restoreFile" accept=".json,application/json" hidden></div>' +
       '<div class="card"><h2>Subscription</h2>' + (P ? '<div>✅ Premium is active. Thank you!</div><br><button class="btn ghost block" id="s_manage">Manage subscription</button>' :
         '<div class="small">Free plan: ' + C.FREE_DOCS_PER_MONTH + ' documents per month.</div><br><button class="btn block" data-go="#/premium">See Premium</button>') +
-      '<button class="link-btn" id="s_restorePurch">Restore purchase</button></div>' +
+      '<button class="link-btn" id="s_restorePurch">Restore purchase</button>' +
+      (P ? '' : '<div class="row" style="margin-top:8px"><input type="text" id="s_code" placeholder="Promo code" autocomplete="off"><button class="btn ghost" style="flex:none" id="s_codeBtn">Apply</button></div>') + '</div>' +
       '<div class="card small"><a href="privacy.html">Privacy policy</a> · Contact: <a href="mailto:monir.islam.monirul@gmail.com">monir.islam.monirul@gmail.com</a><div class="tiny">Version 1.0</div></div>';
 
     var persist = function () { S.save(); };
@@ -653,6 +655,11 @@
       shareTextFile('invoices-report-' + today() + '.csv', C.toCSV(db().docs), 'text/csv');
     };
     if ($('#s_manage')) $('#s_manage').onclick = function () { window.Billing.manage(); };
+    if ($('#s_codeBtn')) $('#s_codeBtn').onclick = function () {
+      var c = $('#s_code').value.trim().toUpperCase();
+      if (PROMO_CODES.indexOf(c) >= 0) { db().premium = true; db().promo = c; S.save(); toast('Premium unlocked'); renderSettings(); }
+      else toast('That code is not valid');
+    };
     $('#s_restorePurch').onclick = function () {
       window.Billing.restore().then(function () { toast(premium() ? 'Premium restored' : 'No active subscription found'); renderSettings(); })
         .catch(function (e) { toast(e.message); });
