@@ -70,6 +70,22 @@ jobs:
           --keystorealias "$KS_ALIAS"
           --keystorealiaspass "$KS_KEYPASS"
 
+      - name: Build signed APK (to install directly on your phone for testing)
+        run: >
+          npx cap build android
+          --androidreleasetype APK
+          --keystorepath "$GITHUB_WORKSPACE/upload-keystore.jks"
+          --keystorepass "$KS_PASS"
+          --keystorealias "$KS_ALIAS"
+          --keystorealiaspass "$KS_KEYPASS"
+
+      - name: Upload APK (install this on your phone)
+        uses: actions/upload-artifact@v4
+        with:
+          name: invoice-maker-PHONE-INSTALL-apk-${{ github.run_number }}
+          path: android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+
       - name: Upload AAB (download it from this run's page)
         uses: actions/upload-artifact@v4
         with:
