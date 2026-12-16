@@ -1098,6 +1098,11 @@
           .then(function () { toast('Saved in Documents > InvoiceMaker'); })
           .catch(function () { sharePdf(d); });
       }
+      if (mode === 'print' && native() && FS && plugin('Printer')) {
+        return FS.writeFile({ path: name, data: pdf.output('datauristring').split(',')[1], directory: 'CACHE' })
+          .then(function (r) { return plugin('Printer').print({ path: r.uri, name: name.replace(/\.pdf$/, '') }); })
+          .catch(function (e) { toast('Could not print: ' + (e && e.message || e)); });
+      }
       if (mode === 'print' && native()) toast('Choose your printer app in the list');
       if (mode === 'download' && !native()) {
         var a0 = document.createElement('a'); a0.href = URL.createObjectURL(pdf.output('blob')); a0.download = name; document.body.appendChild(a0); a0.click(); a0.remove(); toast('PDF downloaded'); return;
@@ -1199,10 +1204,12 @@
   }
   function clientsMenu() {
     openSheet('<h3>Clients</h3><button class="opt" id="cm_contacts">' + I('users') + 'Import from contacts</button>' +
-      '<button class="opt" id="cm_imp">' + I('upload') + 'Import from Excel (CSV) or vCard file</button>' +
+      '<button class="opt" id="cm_imp">' + I('upload') + 'Import from Excel or vCard file</button>' +
       '<button class="opt" id="cm_exp">' + I('download') + 'Export to Excel (CSV)</button>' +
-      '<button class="opt" id="cm_tpl">' + I('doc') + 'Download the Excel template</button><input type="file" id="cm_file" accept=".csv,.vcf,text/csv,text/vcard,text/x-vcard" hidden>', function () {
+      '<button class="opt" id="cm_tpl">' + I('doc') + 'Download the Excel template</button><input type="file" id="cm_file" accept=".xlsx,.xls,.csv,.vcf,text/csv,text/vcard,text/x-vcard,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" hidden>', function () {
       $('#cm_contacts').onclick = function () {
+        var CL = plugin('ContactList');
+        if (native() && CL) { CL.getAll().then(function (r) { contactPicker(r.contacts || []); }).catch(function (e) { toast(e && e.message || 'Could not read contacts'); }); return; }
         if (!(navigator.contacts && navigator.contacts.select)) { toast('Not supported on this phone. Export your contacts as a vCard file and use Import.'); return; }
         navigator.contacts.select(['name', 'tel', 'email'], { multiple: true }).then(function (list) {
           var n = addClients(list.map(function (c) { return { name: (c.name || [])[0], phone: (c.tel || [])[0], email: (c.email || [])[0] }; }));
@@ -1212,8 +1219,22 @@
       $('#cm_imp').onclick = function () { $('#cm_file').click(); };
       $('#cm_file').onchange = function (e) {
         var f = e.target.files[0]; if (!f) return;
+        var finish = function (rows) { var n = addClients(rows); closeSheet(); toast(n + ' clients added'); renderClients(); };
         var r = new FileReader();
-        r.onload = function () { var rows = /BEGIN:VCARD/i.test(r.result) ? parseVcf(r.result) : parseClientCsv(r.result); var n = addClients(rows); closeSheet(); toast(n + ' clients added'); renderClients(); };
+        if (/\.xlsx?$/i.test(f.name)) {
+          r.onload = function () {
+            loadScript('vendor/xlsx.mini.min.js', function (ok) {
+              try {
+                if (!ok) throw new Error('x');
+                var wb = window.XLSX.read(new Uint8Array(r.result), { type: 'array' });
+                finish(clientRows(window.XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: '' })));
+              } catch (err) { toast('Could not read that Excel file'); }
+            });
+          };
+          r.readAsArrayBuffer(f);
+          return;
+        }
+        r.onload = function () { finish(/BEGIN:VCARD/i.test(r.result) ? parseVcf(r.result) : clientRows(parseCsv(r.result))); };
         r.readAsText(f);
       };
       var csvCell = function (v) { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
@@ -1242,8 +1263,36 @@
     row.push(cell); if (row.some(function (x) { return x.trim(); })) rows.push(row);
     return rows;
   }
-  function parseClientCsv(text) {
-    var rows = parseCsv(text); if (!rows.length) return [];
+  function loadScript(src, cb) {
+    if (window.XLSX) { cb(true); return; }
+    var sc = document.createElement('script'); sc.src = src; sc.onload = function () { cb(true); }; sc.onerror = function () { cb(false); }; document.head.appendChild(sc);
+  }
+  function contactPicker(list) {
+    if (!list.length) { toast('No contacts found on this phone'); return; }
+    var picked = {};
+    openSheet('<h3>Import from contacts</h3><input class="search" id="cp_q" placeholder="Search"><label class="check" style="margin:0 0 8px"><input type="checkbox" id="cp_all"> Select all</label>' +
+      '<div id="cp_list" class="notr" style="max-height:46vh;overflow-y:auto"></div><div class="foot"><button class="btn ghost" id="cp_x">Cancel</button><button class="btn" id="cp_ok">Import</button></div>', function () {
+      var shown = [];
+      var draw = function () {
+        var q = $('#cp_q').value.trim().toLowerCase();
+        shown = []; list.forEach(function (c, i) { if (!q || (c.name + ' ' + (c.phone || '')).toLowerCase().indexOf(q) >= 0) shown.push(i); });
+        $('#cp_list').innerHTML = shown.slice(0, 400).map(function (i) { var c = list[i];
+          return '<label class="opt"><input type="checkbox" data-ci="' + i + '"' + (picked[i] ? ' checked' : '') + ' style="width:20px;height:20px;accent-color:var(--brand)"><div class="grow"><b>' + esc(c.name) + '</b><div class="tiny">' + esc(c.phone || c.email || '') + '</div></div></label>'; }).join('');
+        $$('[data-ci]').forEach(function (cb) { cb.onchange = function () { picked[cb.dataset.ci] = cb.checked; }; });
+      };
+      $('#cp_q').oninput = draw; draw();
+      $('#cp_all').onchange = function (e) { shown.forEach(function (i) { picked[i] = e.target.checked; }); draw(); };
+      $('#cp_x').onclick = closeSheet;
+      $('#cp_ok').onclick = function () {
+        var rows = list.filter(function (c, i) { return picked[i]; });
+        if (!rows.length) { toast('Tick at least one contact'); return; }
+        var n = addClients(rows); closeSheet(); toast(n + ' clients added'); renderClients();
+      };
+    });
+  }
+  function clientRows(rows) {
+    rows = rows.map(function (r) { return r.map(function (x) { return x == null ? '' : String(x); }); }).filter(function (r) { return r.some(function (x) { return x.trim(); }); });
+    if (!rows.length) return [];
     var head = rows[0].map(function (h) { return h.trim().toLowerCase(); });
     var col = function (re, dflt) { var k = head.findIndex(function (h) { return re.test(h); }); return k >= 0 ? k : dflt; };
     var hasHead = head.some(function (h) { return /name|phone|email|address/.test(h); });
