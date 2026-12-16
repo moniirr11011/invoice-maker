@@ -6,6 +6,7 @@
   var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
   var view = $('#view');
   var LABEL = { invoice: 'Invoice', estimate: 'Estimate', receipt: 'Receipt' };
+  var EXP_CATS = ['Supplies', 'Rent', 'Salary', 'Transport', 'Utilities', 'Marketing', 'Software', 'Tax & fees', 'Other'];
   var PROMO_CODES = ['PLAYREVIEW2026']; // unlocks PRO on this device (for Google Play review / giveaways)
   var UNITS = ['', 'hrs', 'days', 'pcs', 'items', 'kg', 'g', 'm', 'sq ft', 'pages', 'sessions', 'months'];
   var cur = null;            // document being edited
@@ -43,7 +44,7 @@
     mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>', star: '<path d="M12 2l3 7h7l-5.5 4.5 2 7.5L12 17l-6.5 4 2-7.5L2 9h7z"/>',
     wa: '<path d="M3 21l1.7-5A8.5 8.5 0 1 1 8 19.3z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1.2-1.4-2-1-1 .8c-1-.4-1.8-1.2-2.2-2.2l.8-1-1-2z"/>',
     copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>',
-    x: '<path d="M18 6L6 18M6 6l12 12"/>', globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+    x: '<path d="M18 6L6 18M6 6l12 12"/>', download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>', printer: '<path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7"/>', home: '<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>', wallet: '<path d="M20 7H5a2 2 0 0 1 0-4h13v4M3 5v14a2 2 0 0 0 2 2h15V7M16 14h.01"/>', percent: '<path d="M19 5L5 19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/>', globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
     calendar: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/>'
   };
   function I(name, cls) { return '<svg class="i' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24">' + (P[name] || '') + '</svg>'; }
@@ -60,6 +61,13 @@
   function money(v, code) { return C.formatMoney(v, code || settings().currency); }
   function fmtDate(d) { return C.formatDate(d, settings().dateFmt); }
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function applyLabels() { LABEL.estimate = settings().estimateLabel === 'Quotation' ? 'Quotation' : 'Estimate'; var sp = $('#tabs a[data-tab=est] span'); if (sp) sp.textContent = LABEL.estimate + 's'; var a = $('#tabs a[data-tab=est]'); if (a) a.hidden = settings().docTypes.estimate === false; }
+  function dueFor(date, terms, custom) { var m = /^d(\d+)$/.exec(terms || ''); return m ? C.addDays(date, +m[1]) : C.dueFromTerms(date, terms, custom); }
+  function termsOptions(sel, withCustom) {
+    var list = C.TERMS.filter(function (t) { return withCustom || t[0] !== 'custom'; }).map(function (t) { return [t[0], t[1]]; });
+    (settings().customTerms || []).forEach(function (t) { list.splice(list.length - (withCustom ? 1 : 0), 0, ['d' + t.days, t.label || ('Net ' + t.days + ' days')]); });
+    return list.map(function (t) { return '<option value="' + t[0] + '"' + (t[0] === sel ? ' selected' : '') + '>' + esc(t[1]) + '</option>'; }).join('');
+  }
 
   function toast(msg) {
     var t = $('#toast'); t.textContent = msg; t.classList.add('show');
@@ -139,7 +147,7 @@
       business: s.business, style: doc.style || s.style, premium: premium(), dateFmt: s.dateFmt,
       signature: sig ? sig.data : '', signatureName: sig ? sig.name : '',
       paymentMethods: (doc.payMethodIds || []).map(function (id) { return S.get('payMethods', id); }).filter(Boolean),
-      attachments: doc.attachments || []
+      attachments: doc.attachments || [], estimateLabel: LABEL.estimate
     };
   }
   function styleUsesPro(style) {
@@ -150,14 +158,18 @@
 
   // ---------- Router ----------
   function route() {
-    closeSheet();
+    closeSheet(); applyLabels();
     $('.topbar').style.display = '';
     var h = location.hash.replace(/^#/, '') || '/';
     var p = h.split('/').filter(Boolean);
     window.scrollTo(0, 0);
     if (!settings().onboarded && ['premium', 'welcome', 'welcome2', 'templates'].indexOf(p[0]) < 0) { location.replace('#/welcome'); return; }
     switch (p[0]) {
-      case undefined: case 'invoices': return renderDocList('invoice');
+      case undefined: return renderHome();
+      case 'invoices': return renderDocList('invoice');
+      case 'expenses': return renderExpenses();
+      case 'taxes': return renderTaxes();
+      case 'terms': return renderTerms();
       case 'estimates': return renderDocList('estimate');
       case 'receipts': return renderDocList('receipt');
       case 'clients': return renderClients();
@@ -231,7 +243,12 @@
       field('Business name', '<input type="text" id="w_name" value="' + esc(b.name) + '" placeholder="e.g. Bright Studio">', true) +
       field('Currency', currencyButton('w_cur', settings().currency)) +
       field('Email (optional)', '<input type="email" id="w_email" value="' + esc(b.email) + '">') +
-      field('Phone (optional)', '<input type="tel" id="w_phone" value="' + esc(b.phone) + '">') + '</div>' +
+      field('Phone (optional)', '<input type="tel" id="w_phone" value="' + esc(b.phone) + '">') +
+      field('Language', '<select id="w_lang"><option value="en">English</option><option value="bn"' + (settings().lang === 'bn' ? ' selected' : '') + '>বাংলা (Bangla)</option></select>') + '</div>' +
+      '<div class="card"><h2>What will you use the app for?</h2><div class="opt-line"><span>Invoices</span><span class="tiny">Always on</span></div>' +
+      '<div class="opt-line"><span>Estimates / Quotations</span>' + sw('w_est', settings().docTypes.estimate !== false) + '</div>' +
+      '<div class="opt-line"><span>Receipts</span>' + sw('w_rct', settings().docTypes.receipt !== false) + '</div>' +
+      '<div class="opt-line"><span>Call estimates "Quotation"</span>' + sw('w_quo', settings().estimateLabel === 'Quotation') + '</div></div>' +
       '<div style="height:70px"></div><div class="actionbar"><button class="btn" id="w_go">Start making invoices</button></div>';
     bindCurrencyButton('w_cur', function (c) { settings().currency = c; S.save(); });
     bindLogo('w_logo', 'w_logoFile', function () { renderWelcome2(); });
@@ -239,8 +256,11 @@
       var name = $('#w_name').value.trim();
       if (!name) { toast('Please enter your business name'); return; }
       Object.assign(b, { name: name, email: $('#w_email').value.trim(), phone: $('#w_phone').value.trim() });
+      settings().docTypes = { estimate: $('#w_est').checked, receipt: $('#w_rct').checked };
+      settings().estimateLabel = $('#w_quo').checked ? 'Quotation' : 'Estimate';
+      var newLang = $('#w_lang').value, langChanged = newLang !== settings().lang; settings().lang = newLang;
       settings().onboarded = true; S.save();
-      location.replace('#/');
+      location.replace('#/'); if (langChanged) location.reload();
     };
   }
 
@@ -300,6 +320,110 @@
     r.readAsDataURL(file);
   }
 
+  // ---------- Home ----------
+  function renderHome() {
+    setTop(settings().business.name || 'Invoice Maker', { tab: 'home', fab: newDocSheet, actions: proPill() });
+    var hr = new Date().getHours();
+    var greet = hr < 12 ? 'Good morning!' : (hr < 17 ? 'Good afternoon!' : 'Good evening!');
+    var o = C.overview(db().docs, period);
+    var recent = db().docs.slice().sort(function (a, b) { return (b.updatedAt || b.date || '').localeCompare(a.updatedAt || a.date || ''); }).slice(0, 6);
+    var qa = [['#/new/invoice', 'doc', 'Invoice']];
+    if (settings().docTypes.estimate !== false) qa.push(['#/new/estimate', 'est', LABEL.estimate]);
+    if (settings().docTypes.receipt !== false) qa.push(['#/new/receipt', 'receipt', 'Receipt']);
+    qa.push(['#/expenses', 'wallet', 'Expense']);
+    var h = '<div style="margin:2px 4px 12px"><b style="font-size:20px"><span>' + greet + '</span><span> 👋</span></b><div class="small muted">Here is what is happening today.</div></div>' +
+      '<div class="ov-head"><b>Overview</b><select id="period">' + [['month', 'This month'], ['lastmonth', 'Last month'], ['year', 'This year'], ['all', 'All time']].map(function (x) {
+        return '<option value="' + x[0] + '"' + (x[0] === period ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></div>' +
+      '<div class="ov"><div class="stat paid"><div class="k">Paid</div><div class="v">' + fmtMulti(o.paid) + '</div></div>' +
+      '<div class="stat unpaid"><div class="k">Unpaid</div><div class="v">' + fmtMulti(o.unpaid) + '</div></div>' +
+      '<div class="stat overdue"><div class="k">Overdue</div><div class="v">' + fmtMulti(o.overdue) + '</div></div></div>' +
+      '<div class="sec-title">Create new</div><div class="qa">' + qa.map(function (q) { return '<a href="' + q[0] + '"><span>' + I(q[1]) + '</span>' + q[2] + '</a>'; }).join('') + '</div>';
+    if (!premium()) {
+      var lim = C.canCreateDoc(db().docs, false);
+      h += '<div class="banner" data-go="#/premium">' + I('crown') + '<div class="t"><b>' + lim.used + ' of ' + lim.limit + ' free documents used this month</b>Go PRO for unlimited invoices and 100+ templates' +
+        '<div class="meter"><i style="width:' + Math.min(100, lim.used / lim.limit * 100) + '%"></i></div></div>' + I('chev') + '</div>';
+    }
+    h += '<div class="ov-head" style="margin-top:6px"><b>Recent documents</b><a href="#/invoices" style="font-weight:700;text-decoration:none">See all ›</a></div>';
+    h += recent.length ? '<div class="list">' + recent.map(function (d) {
+      var t = C.calcTotals(d), s = C.displayStatus(d);
+      return '<a class="li" href="#/view/' + d.id + '"><div class="avatar">' + { invoice: 'INV', estimate: 'EST', receipt: 'RCT' }[d.type] + '</div><div class="main"><div class="t1">' + esc(d.client && d.client.name || 'Unknown client') + '</div><div class="t2">' + esc(d.number) + ' | ' + esc(fmtDate(d.date)) + '</div></div>' +
+        '<div><div class="amt">' + esc(money(t.total, d.currency)) + '</div><div class="right"><span class="badge b-' + s + '">' + (s === 'partial' ? 'Partially paid' : s) + '</span></div></div></a>';
+    }).join('') + '</div>' : '<div class="empty">' + I('doc', 'big') + '<h3>No documents yet</h3><div>Create your first invoice, estimate or receipt.</div></div>';
+    view.innerHTML = h + '<div style="height:70px"></div>';
+    $('#period').onchange = function (e) { period = e.target.value; renderHome(); };
+  }
+  function newDocSheet() {
+    var opts = [['invoice', 'doc', 'Invoice']];
+    if (settings().docTypes.estimate !== false) opts.push(['estimate', 'est', LABEL.estimate]);
+    if (settings().docTypes.receipt !== false) opts.push(['receipt', 'receipt', 'Receipt']);
+    openSheet('<h3>Create new</h3>' + opts.map(function (o) { return '<button class="opt" data-go="#/new/' + o[0] + '">' + I(o[1]) + o[2] + '</button>'; }).join(''));
+  }
+
+  // ---------- Expenses ----------
+  function renderExpenses() {
+    setTop('Expenses', { back: true, tab: 'more', fab: function () { expenseForm(null); } });
+    var list = db().expenses.slice().sort(function (a, b) { return (b.date || '').localeCompare(a.date || ''); });
+    if (!list.length) { view.innerHTML = '<div class="empty">' + I('wallet', 'big') + '<h3>No expenses yet</h3><div>Record your business costs to see your profit in the dashboard.</div></div>'; return; }
+    var tot = {}; list.forEach(function (e) { if (C.inPeriod(e.date, 'month')) tot[e.currency] = (tot[e.currency] || 0) + C.num(e.amount); });
+    view.innerHTML = '<div class="ov" style="grid-template-columns:1fr"><div class="stat overdue"><div class="k">Spent this month</div><div class="v">' + fmtMulti(tot) + '</div></div></div><div class="list">' + list.map(function (e) {
+      return '<button class="li" data-e="' + e.id + '"><div class="avatar" style="background:#FEF3C7;color:#B45309">' + I('wallet') + '</div><div class="main"><div class="t1">' + esc(e.note || e.category) + '</div><div class="t2">' + esc(e.category) + ' | ' + esc(fmtDate(e.date)) + (e.vendor ? ' | ' + esc(e.vendor) : '') + '</div></div><div class="amt">' + esc(money(e.amount, e.currency)) + '</div></button>';
+    }).join('') + '</div><div style="height:70px"></div>';
+    $$('[data-e]').forEach(function (b) { b.onclick = function () { expenseForm(S.get('expenses', b.dataset.e)); }; });
+  }
+  function expenseForm(e) {
+    e = e || { date: today(), category: 'Supplies', amount: '', currency: settings().currency, note: '', vendor: '' };
+    openSheet('<h3>' + (e.id ? 'Edit expense' : 'New expense') + '</h3>' +
+      '<div class="row">' + field('Amount (' + esc(e.currency) + ')', '<input type="number" inputmode="decimal" id="ex_a" value="' + esc(e.amount) + '" placeholder="0.00">', true) + field('Date', '<input type="date" id="ex_d" value="' + esc(e.date) + '">') + '</div>' +
+      field('Category', '<select id="ex_c">' + EXP_CATS.map(function (c) { return '<option' + (c === e.category ? ' selected' : '') + '>' + c + '</option>'; }).join('') + '</select>') +
+      field('What was it for?', '<input type="text" id="ex_n" value="' + esc(e.note) + '">') +
+      field('Paid to (optional)', '<input type="text" id="ex_v" value="' + esc(e.vendor) + '">') +
+      '<div class="foot">' + (e.id ? '<button class="btn danger" id="ex_del">Delete</button>' : '<button class="btn ghost" id="ex_x">Cancel</button>') + '<button class="btn" id="ex_ok">Save</button></div>', function () {
+      if ($('#ex_x')) $('#ex_x').onclick = closeSheet;
+      if ($('#ex_del')) $('#ex_del').onclick = function () { S.remove('expenses', e.id); closeSheet(); renderExpenses(); };
+      $('#ex_ok').onclick = function () {
+        var a = C.num($('#ex_a').value); if (a <= 0) { toast('Enter the amount'); return; }
+        Object.assign(e, { amount: a, date: $('#ex_d').value || today(), category: $('#ex_c').value, note: $('#ex_n').value.trim(), vendor: $('#ex_v').value.trim() });
+        S.upsert('expenses', e); closeSheet(); toast('Saved'); renderExpenses();
+      };
+    });
+  }
+
+  // ---------- Saved taxes and payment terms ----------
+  function renderTaxes() {
+    setTop('Taxes', { back: true, full: true });
+    var list = db().taxRates;
+    view.innerHTML = '<div class="tiny" style="margin:0 4px 10px">Save your tax rates once, then pick them in one tap on items and invoices.</div><div class="list">' + (list.map(function (x) {
+      return '<button class="li" data-t="' + x.id + '"><div class="main"><div class="t1">' + esc(x.name) + '</div></div><div class="amt">' + C.num(x.rate) + '%</div></button>';
+    }).join('') || '<div class="empty">' + I('percent', 'big') + '<h3>No taxes yet</h3></div>') + '</div><div style="height:70px"></div><div class="actionbar"><button class="btn" id="tx_new">' + I('plus') + 'Add tax</button></div>';
+    var form = function (x) {
+      x = x || { name: '', rate: '' };
+      openSheet('<h3>' + (x.id ? 'Edit tax' : 'Add tax') + '</h3>' + field('Name', '<input type="text" id="tr_n" value="' + esc(x.name) + '" placeholder="e.g. VAT, GST 18%">', true) + field('Rate (%)', '<input type="number" inputmode="decimal" id="tr_r" value="' + esc(x.rate) + '">', true) +
+        '<div class="foot">' + (x.id ? '<button class="btn danger" id="tr_del">Delete</button>' : '<button class="btn ghost" id="tr_x">Cancel</button>') + '<button class="btn" id="tr_ok">Save</button></div>', function () {
+        if ($('#tr_x')) $('#tr_x').onclick = closeSheet;
+        if ($('#tr_del')) $('#tr_del').onclick = function () { S.remove('taxRates', x.id); closeSheet(); renderTaxes(); };
+        $('#tr_ok').onclick = function () { var n = $('#tr_n').value.trim(); if (!n || $('#tr_r').value === '') { toast('Enter the name and rate'); return; } x.name = n; x.rate = $('#tr_r').value; S.upsert('taxRates', x); closeSheet(); renderTaxes(); };
+      });
+    };
+    $('#tx_new').onclick = function () { form(null); };
+    $$('[data-t]').forEach(function (b) { b.onclick = function () { form(S.get('taxRates', b.dataset.t)); }; });
+  }
+  function renderTerms() {
+    setTop('Payment terms', { back: true, full: true });
+    var custom = settings().customTerms || [];
+    view.innerHTML = '<div class="sec-title">Built in</div><div class="list">' + C.TERMS.filter(function (t) { return t[0] !== 'custom'; }).map(function (t) { return '<div class="li" style="cursor:default"><div class="main">' + t[1] + '</div></div>'; }).join('') + '</div>' +
+      '<div class="sec-title" style="margin-top:14px">Your own</div><div class="list">' + (custom.map(function (t, i) {
+        return '<div class="li" style="cursor:default"><div class="main"><div class="t1">' + esc(t.label) + '</div><div class="t2">' + t.days + ' days</div></div><button class="link-btn danger" data-rm="' + i + '">' + I('trash') + '</button></div>';
+      }).join('') || '<div class="li" style="cursor:default"><div class="main tiny">None yet</div></div>') + '</div><div style="height:70px"></div><div class="actionbar"><button class="btn" id="pt_new">' + I('plus') + 'Add payment term</button></div>';
+    $$('[data-rm]').forEach(function (b) { b.onclick = function () { custom.splice(+b.dataset.rm, 1); settings().customTerms = custom; S.save(); renderTerms(); }; });
+    $('#pt_new').onclick = function () {
+      openSheet('<h3>Add payment term</h3>' + field('Days until payment is due', '<input type="number" inputmode="numeric" id="pt_d" placeholder="e.g. 10">', true) + field('Name', '<input type="text" id="pt_l" placeholder="e.g. Net 10 days">') +
+        '<div class="foot"><button class="btn ghost" id="pt_x">Cancel</button><button class="btn" id="pt_ok">Save</button></div>', function () {
+        $('#pt_x').onclick = closeSheet;
+        $('#pt_ok').onclick = function () { var dd = parseInt($('#pt_d').value, 10); if (!(dd >= 0)) { toast('Enter the number of days'); return; } custom.push({ days: dd, label: $('#pt_l').value.trim() || ('Net ' + dd + ' days') }); settings().customTerms = custom; S.save(); closeSheet(); renderTerms(); };
+      });
+    };
+  }
+
   // ---------- Document lists ----------
   function fmtMulti(o) {
     var k = Object.keys(o); if (!k.length) return esc(money(0));
@@ -307,7 +431,7 @@
   }
   function renderDocList(type) {
     var tab = type === 'receipt' ? null : (type === 'invoice' ? 'docs' : 'est');
-    var title = { invoice: 'Invoices', estimate: 'Estimates', receipt: 'Receipts' }[type];
+    var title = { invoice: 'Invoices', estimate: LABEL.estimate + 's', receipt: 'Receipts' }[type];
     setTop(title, { tab: tab, back: type === 'receipt', fab: function () { location.hash = '#/new/' + type; },
       actions: '<button class="icon-btn" id="srchBtn">' + I('search') + '</button>' + proPill() });
     var st = listState[type] || (listState[type] = { filter: 'all', q: '' });
@@ -373,7 +497,7 @@
     var terms = type === 'invoice' ? (s.terms || 'net15') : '';
     cur = {
       id: null, type: type, number: C.nextNumber(type, db().docs, s.prefixes[type]),
-      date: today(), terms: terms, dueDate: type === 'invoice' ? C.dueFromTerms(today(), terms) : (type === 'estimate' ? C.addDays(today(), 30) : ''),
+      date: today(), terms: terms, dueDate: type === 'invoice' ? dueFor(today(), terms) : (type === 'estimate' ? C.addDays(today(), 30) : ''),
       po: '', currency: s.currency, client: null, clientId: null, items: [],
       discountType: 'percent', discountValue: '', taxes: clone(s.taxes || []), shipping: '', payments: [],
       status: type === 'estimate' ? 'draft' : (type === 'receipt' ? 'paid' : 'unpaid'),
@@ -418,7 +542,8 @@
     h += '<div class="egroup"><button class="erow" id="e_adj"><div class="ic gray">' + I('adjust') + '</div><div class="tx"><b>Adjustment</b><small>Add discount, tax &amp; shipping</small></div>' + I('updown', 'chev') + '</button>' +
       (adjOpen ? '<div class="adj" id="e_disc"><span>Discount' + (d0.discountType === 'percent' && C.num(d0.discountValue) ? ' (' + C.num(d0.discountValue) + '%)' : '') + '</span><span>-' + esc(money(t.discount, c)) + ' ›</span></div>' +
         '<div class="adj" id="e_tax"><span>Tax' + (t.taxLines.length ? ' (' + t.taxLines.map(function (x) { return esc(x.name) + ' ' + x.rate + '%'; }).join(', ') + ')' : '') + '</span><span>' + esc(money(t.docTax, c)) + ' ›</span></div>' +
-        '<div class="adj" id="e_ship"><span>Shipping</span><span>' + esc(money(t.shipping, c)) + ' ›</span></div>' : '') + '</div>';
+        '<div class="adj" id="e_ship"><span>Shipping</span><span>' + esc(money(t.shipping, c)) + ' ›</span></div>' +
+        '<div class="adj" style="cursor:default;align-items:center"><span>Round off total' + (t.roundAdj ? ' (' + (t.roundAdj > 0 ? '+' : '-') + esc(money(Math.abs(t.roundAdj), c)) + ')' : '') + '</span>' + sw('e_round', !!d0.roundOff) + '</div>' : '') + '</div>';
     if (t.itemTax) h += '<div class="subline"><span>Item tax</span><span>' + esc(money(t.itemTax, c)) + '</span></div>';
     h += '<div class="totline"><span>Total</span><span>' + esc(money(t.total, c)) + '</span></div>';
     if (d0.type === 'invoice' && t.paid) h += '<div class="subline"><span>Paid</span><span>' + esc(money(t.paid, c)) + '</span></div><div class="subline"><span>Balance due</span><span>' + esc(money(t.balance, c)) + '</span></div>';
@@ -445,6 +570,7 @@
     if ($('#e_disc')) $('#e_disc').onclick = discountSheet;
     if ($('#e_tax')) $('#e_tax').onclick = taxSheet;
     if ($('#e_ship')) $('#e_ship').onclick = shippingSheet;
+    if ($('#e_round')) $('#e_round').onchange = function (e) { cur.roundOff = e.target.checked; cur._adj = true; renderEditor(); };
     $('#e_cur').onclick = function () { pickCurrency(cur.currency, function (code) { cur.currency = code; renderEditor(); }); };
     if ($('#e_pay')) $('#e_pay').onclick = payMethodSheet;
     $('#e_sig').onclick = signatureSheet;
@@ -463,7 +589,7 @@
     openSheet('<h3>' + LABEL[d.type] + ' details</h3>' +
       field(LABEL[d.type] + ' number', '<input type="text" id="n_num" value="' + esc(d.number) + '">') +
       field('Date', '<input type="date" id="n_date" value="' + esc(d.date) + '">') +
-      (d.type === 'invoice' ? field('Terms', '<select id="n_terms">' + C.TERMS.map(function (t) { return '<option value="' + t[0] + '"' + (t[0] === d.terms ? ' selected' : '') + '>' + t[1] + '</option>'; }).join('') + '</select>') : '') +
+      (d.type === 'invoice' ? field('Terms', '<select id="n_terms">' + termsOptions(d.terms, true) + '</select>') : '') +
       (d.type !== 'receipt' ? '<div id="n_dueWrap">' + field(d.type === 'estimate' ? 'Valid until' : 'Due date', '<input type="date" id="n_due" value="' + esc(d.dueDate) + '">') + '</div>' : '') +
       (d.type !== 'receipt' ? field('P.O. number (optional)', '<input type="text" id="n_po" value="' + esc(d.po) + '">') : '') +
       '<div class="foot"><button class="btn ghost" id="n_cancel">Cancel</button><button class="btn" id="n_ok">Save</button></div>', function () {
@@ -471,7 +597,7 @@
         if (!$('#n_terms')) return;
         var tm = $('#n_terms').value;
         $('#n_dueWrap').hidden = tm !== 'custom';
-        if (tm !== 'custom') $('#n_due').value = C.dueFromTerms($('#n_date').value, tm);
+        if (tm !== 'custom') $('#n_due').value = dueFor($('#n_date').value, tm);
       };
       if ($('#n_terms')) { $('#n_terms').onchange = upd; $('#n_date').onchange = upd; upd(); }
       $('#n_cancel').onclick = closeSheet;
@@ -530,7 +656,7 @@
       $('#ic_new').onclick = function () { itemSheet(-1); };
       $$('[data-pid]', sh).forEach(function (b) { b.onclick = function () {
         var p = S.get('products', b.dataset.pid);
-        cur.items.push({ name: p.name, desc: p.desc || '', qty: 1, rate: p.rate, unit: p.unit || '', taxRate: p.taxRate || '', discType: '', discValue: '', taxable: p.taxable !== false });
+        cur.items.push({ name: p.name, desc: p.desc || '', qty: 1, rate: p.rate, unit: p.unit || '', taxRate: p.taxRate || '', kind: p.kind || '', code: p.code || '', discType: '', discValue: '', taxable: p.taxable !== false });
         closeSheet(); renderEditor();
       }; });
     });
@@ -541,18 +667,24 @@
     var it = isNew ? { name: '', desc: '', qty: 1, rate: '', unit: '', discType: '', discValue: '', taxRate: '', taxable: true } : clone(cur.items[i]);
     var unitOpts = UNITS.indexOf(it.unit || '') < 0 ? UNITS.concat([it.unit]) : UNITS;
     openSheet('<h3>' + (isNew ? 'Create Item' : 'Edit Item') + '</h3>' +
+      '<div class="seg" id="it_kind"><button type="button" data-v="product">Product</button><button type="button" data-v="service">Service</button></div>' +
       field('Item Name', '<input type="text" id="it_name" value="' + esc(it.name || it.desc) + '" placeholder="Enter item name here">', true) +
       field('Description', '<textarea id="it_desc" style="min-height:56px" placeholder="Add item description or note">' + esc(it.name ? it.desc : '') + '</textarea>') +
       '<div class="row">' + field('Price', '<input type="number" inputmode="decimal" id="it_rate" value="' + esc(it.rate) + '" placeholder="0.00">', true) + field('Quantity', '<input type="number" inputmode="decimal" id="it_qty" value="' + esc(it.qty) + '">') + '</div>' +
       field('Unit of Measure', '<select id="it_unit">' + unitOpts.map(function (u) { return '<option value="' + esc(u) + '"' + (u === (it.unit || '') ? ' selected' : '') + '>' + (u ? esc(u) : 'Optional') + '</option>'; }).join('') + '</select>') +
       '<div class="row">' + field('Discount Type', '<select id="it_dt"><option value="">None</option><option value="percent"' + (it.discType === 'percent' ? ' selected' : '') + '>Percentage (%)</option><option value="fixed"' + (it.discType === 'fixed' ? ' selected' : '') + '>Fixed amount</option></select>') +
       field('Discount', '<input type="number" inputmode="decimal" id="it_dv" value="' + esc(it.discValue) + '" placeholder="0">') + '</div>' +
-      field('Tax Rate (%)', '<input type="number" inputmode="decimal" id="it_tax" value="' + esc(it.taxRate) + '" placeholder="0%">') +
+      field('Tax Rate (%)', '<input type="number" inputmode="decimal" id="it_tax" value="' + esc(it.taxRate) + '" placeholder="0%">') + taxChips('it_tax') +
+      field('HSN / SAC code (optional)', '<input type="text" id="it_code" value="' + esc(it.code || '') + '">') +
       '<div class="subline" style="background:#F6F7FB"><span>Amount</span><b id="it_amt"></b></div>' +
       (isNew ? '<label class="check" style="margin:4px 0 6px"><input type="checkbox" id="it_saveP" checked> Save to my items list</label>' : '') +
       '<div class="foot">' + (isNew ? '<button class="btn ghost" id="it_x">Cancel</button>' : '<button class="btn danger" id="it_del">Delete</button>') + '<button class="btn" id="it_ok">Save</button></div>', function () {
+      var kind = it.kind || 'service';
+      var markKind = function () { $$('#it_kind button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === kind); }); };
+      $$('#it_kind button').forEach(function (b) { b.onclick = function () { kind = b.dataset.v; markKind(); }; }); markKind();
+      bindTaxChips('it_tax');
       var readIt = function () {
-        return { name: $('#it_name').value.trim(), desc: $('#it_desc').value.trim(), rate: $('#it_rate').value, qty: $('#it_qty').value || 1, unit: $('#it_unit').value,
+        return { kind: kind, code: $('#it_code').value.trim(), name: $('#it_name').value.trim(), desc: $('#it_desc').value.trim(), rate: $('#it_rate').value, qty: $('#it_qty').value || 1, unit: $('#it_unit').value,
                  discType: $('#it_dt').value, discValue: $('#it_dv').value, taxRate: $('#it_tax').value, taxable: it.taxable !== false };
       };
       var upd = function () {
@@ -572,7 +704,7 @@
         if (isNew) {
           cur.items.push(x);
           if ($('#it_saveP') && $('#it_saveP').checked && !db().products.some(function (p) { return p.name.toLowerCase() === x.name.toLowerCase(); })) {
-            S.upsert('products', { name: x.name, desc: x.desc, rate: x.rate, unit: x.unit, taxRate: x.taxRate, taxable: true });
+            S.upsert('products', { name: x.name, desc: x.desc, rate: x.rate, unit: x.unit, taxRate: x.taxRate, kind: x.kind, code: x.code, taxable: true });
           }
         } else cur.items[i] = x;
         closeSheet(); renderEditor();
@@ -604,10 +736,12 @@
       $$('[data-tx]').forEach(function (el) { el.onclick = function () { taxes.splice(+el.dataset.tx, 1); draw(); }; });
     };
     openSheet('<h3>Tax</h3><div id="tx_list"></div><button class="link-btn" id="tx_add">+ Add tax line</button>' +
+      (db().taxRates.length ? '<div class="sec-title">Saved taxes</div><div class="pill-btns" style="margin-bottom:10px">' + db().taxRates.map(function (x) { return '<button type="button" data-st="' + x.id + '">' + esc(x.name) + ' ' + C.num(x.rate) + '%</button>'; }).join('') + '</div>' : '') +
       '<div class="tiny">Applied to the subtotal after discount, on all items.</div>' +
       '<div class="foot"><button class="btn ghost" id="tx_x">Cancel</button><button class="btn" id="tx_ok">Save</button></div>', function () {
       draw();
       $('#tx_add').onclick = function () { taxes.push({ name: 'Tax', rate: '' }); draw(); };
+      $$('[data-st]').forEach(function (b) { b.onclick = function () { var x = S.get('taxRates', b.dataset.st); taxes.push({ name: x.name, rate: x.rate }); draw(); }; });
       $('#tx_x').onclick = closeSheet;
       $('#tx_ok').onclick = function () { cur.taxes = taxes.filter(function (t) { return t.name || t.rate; }); closeSheet(); renderEditor(); };
     });
@@ -669,7 +803,17 @@
   function signaturePad(after) {
     openSheet('<h3>Draw your signature</h3><canvas class="sigpad" id="sp"></canvas>' +
       field('Name under signature', '<input type="text" id="sp_name" value="' + esc(settings().business.name ? 'For ' + settings().business.name : 'Authorised signature') + '">') +
-      '<div class="foot"><button class="btn ghost" id="sp_clear">Clear</button><button class="btn" id="sp_ok">Save</button></div>', function () {
+      '<input type="file" id="sp_file" accept="image/*" hidden><div class="foot"><button class="btn ghost" id="sp_clear">Clear</button><button class="btn ghost" id="sp_up">' + I('upload') + 'Upload</button><button class="btn" id="sp_ok">Save</button></div>', function () {
+      $('#sp_up').onclick = function () { $('#sp_file').click(); };
+      $('#sp_file').onchange = function (e) {
+        var f = e.target.files[0]; if (!f) return;
+        resizeImage(f, 600, 'image/png', function (url) {
+          if (!url) { toast('Could not read that image'); return; }
+          var s2 = S.upsert('signatures', { name: $('#sp_name').value.trim() || 'Authorised signature', data: url });
+          if (!settings().defaultSignature) { settings().defaultSignature = s2.id; S.save(); }
+          closeSheet(); toast('Signature saved'); after && after(s2);
+        });
+      };
       var cv = $('#sp'), r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
       cv.width = r.width * dpr; cv.height = r.height * dpr;
       var g = cv.getContext('2d'); g.scale(dpr, dpr); g.lineWidth = 2.6; g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = '#111827';
@@ -824,17 +968,25 @@
     if (!d) { location.hash = '#/'; return; }
     cur = clone(d);
     $('.topbar').style.display = '';
-    setTop('Preview', { back: true, full: true, actions: '<button class="icon-btn" id="pv_more">' + I('more') + '</button>' });
+    setTop('Preview', { back: true, full: true, actions: '<button class="icon-btn" data-go="#/edit/' + d.id + '" title="Edit">' + I('edit') + '</button><button class="icon-btn" id="pv_cust" title="Customize">' + I('sliders') + '</button><button class="icon-btn" id="pv_more">' + I('more') + '</button>' });
     var w = Math.min(view.clientWidth - 28, 680);
     view.innerHTML = '<div class="preview-wrap">' + pageHTML(d, w) + '</div>' +
-      '<div style="height:10px"></div><div class="actionbar"><button class="tbtn" data-go="#/edit/' + d.id + '">' + I('edit') + 'Edit</button>' +
-      '<button class="tbtn" id="pv_cust">' + I('sliders') + 'Customize</button><button class="tbtn" id="pv_wa" style="color:#16A34A">' + I('wa') + 'WhatsApp</button>' +
-      '<button class="btn" id="pv_share" style="flex:1.4">' + I('share') + 'Share PDF</button></div>';
+      '<div style="height:10px"></div><div class="actionbar"><button class="tbtn" id="pv_share" style="color:var(--brand)">' + I('share') + 'Share</button>' +
+      '<button class="tbtn" id="pv_wa" style="color:#16A34A">' + I('wa') + 'WhatsApp</button><button class="tbtn" id="pv_mail" style="color:#DC2626">' + I('mail') + 'Email</button>' +
+      '<button class="tbtn" id="pv_dl">' + I('download') + 'Download</button><button class="tbtn" id="pv_print">' + I('printer') + 'Print</button></div>';
     fixPageHeight(view);
     $('#pv_cust').onclick = function () { location.hash = '#/customize'; };
     $('#pv_share').onclick = function () { sharePdf(d); };
     $('#pv_wa').onclick = function () { whatsappSheet(d); };
     $('#pv_more').onclick = function () { moreSheet(d); };
+    $('#pv_mail').onclick = function () { emailDoc(d); };
+    $('#pv_dl').onclick = function () { sharePdf(d, 'download'); };
+    $('#pv_print').onclick = function () { sharePdf(d, 'print'); };
+  }
+  function emailDoc(d) {
+    var to = d.client && d.client.email || '';
+    openExternal('mailto:' + encodeURIComponent(to) + '?subject=' + encodeURIComponent(LABEL[d.type] + ' ' + d.number + (settings().business.name ? ' from ' + settings().business.name : '')) +
+      '&body=' + encodeURIComponent(C.shareText(d, settings().business) + '\n\n(Tip: use "Share" to attach the PDF.)'));
   }
 
   // ---------- Customize ----------
@@ -925,7 +1077,7 @@
   function native() { return window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform(); }
   function plugin(name) { return window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins[name]; }
   var busy = false;
-  function sharePdf(d) {
+  function sharePdf(d, mode) {
     if (styleUsesPro(d.style) && !premium()) { toast('This design uses PRO features'); location.hash = '#/premium'; return; }
     if (busy) return; busy = true;
     toast('Creating PDF…');
@@ -934,6 +1086,22 @@
       busy = false;
       if (d.type === 'estimate' && (d.status || 'draft') === 'draft') { d.status = 'sent'; S.upsert('docs', d); }
       var FS = plugin('Filesystem'), SH = plugin('Share');
+      if (mode === 'print' && !native()) {
+        var url = URL.createObjectURL(pdf.output('blob'));
+        var fr = document.createElement('iframe'); fr.style.cssText = 'position:fixed;right:0;bottom:0;width:1px;height:1px;border:0'; fr.src = url;
+        fr.onload = function () { try { fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) { window.open(url, '_blank'); } };
+        document.body.appendChild(fr); setTimeout(function () { fr.remove(); URL.revokeObjectURL(url); }, 60000);
+        return;
+      }
+      if (mode === 'download' && native() && FS) {
+        return FS.writeFile({ path: 'InvoiceMaker/' + name, data: pdf.output('datauristring').split(',')[1], directory: 'DOCUMENTS', recursive: true })
+          .then(function () { toast('Saved in Documents > InvoiceMaker'); })
+          .catch(function () { sharePdf(d); });
+      }
+      if (mode === 'print' && native()) toast('Choose your printer app in the list');
+      if (mode === 'download' && !native()) {
+        var a0 = document.createElement('a'); a0.href = URL.createObjectURL(pdf.output('blob')); a0.download = name; document.body.appendChild(a0); a0.click(); a0.remove(); toast('PDF downloaded'); return;
+      }
       if (native() && FS && SH) {
         var b64 = pdf.output('datauristring').split(',')[1];
         return FS.writeFile({ path: name, data: b64, directory: 'CACHE' })
@@ -983,7 +1151,7 @@
         if (!C.canCreateDoc(db().docs, premium()).ok) { location.hash = '#/premium'; return; }
         var c = clone(d);
         c.id = null; c.number = C.nextNumber(d.type, db().docs, settings().prefixes[d.type]); c.date = today();
-        if (d.type === 'invoice') c.dueDate = C.dueFromTerms(today(), c.terms); else if (d.type === 'estimate') c.dueDate = C.addDays(today(), 30);
+        if (d.type === 'invoice') c.dueDate = dueFor(today(), c.terms); else if (d.type === 'estimate') c.dueDate = C.addDays(today(), 30);
         c.status = d.type === 'estimate' ? 'draft' : (d.type === 'receipt' ? 'paid' : 'unpaid'); c.payments = []; c.amountPaid = ''; delete c.paidDate; delete c.createdAt;
         cur = c; location.hash = '#/edit/new';
       };
@@ -992,7 +1160,7 @@
         if (!C.canCreateDoc(db().docs, premium()).ok) { location.hash = '#/premium'; return; }
         d.status = 'accepted'; S.upsert('docs', d);
         cur = C.estimateToInvoice(d, db().docs, today(), settings().dueDays, settings().prefixes.invoice);
-        cur.terms = settings().terms || 'net15'; cur.dueDate = C.dueFromTerms(today(), cur.terms); delete cur.createdAt;
+        cur.terms = settings().terms || 'net15'; cur.dueDate = dueFor(today(), cur.terms); delete cur.createdAt;
         location.hash = '#/edit/new';
       };
       if ($('#m_paid')) $('#m_paid').onclick = function () { closeSheet(); d.status = 'paid'; d.paidDate = today(); S.upsert('docs', d); toast('Marked as paid'); route(); };
@@ -1011,7 +1179,8 @@
   // ---------- Clients ----------
   function renderClients() {
     $('.topbar').style.display = '';
-    setTop('Clients', { tab: 'clients', fab: function () { clientForm(null, function () { renderClients(); }); }, actions: proPill() });
+    setTop('Clients', { tab: 'clients', fab: function () { clientForm(null, function () { renderClients(); }); }, actions: '<button class="icon-btn" id="cl_more">' + I('more') + '</button>' });
+    $('#cl_more').onclick = clientsMenu;
     var list = db().clients.slice().sort(function (a, b) { return a.name.localeCompare(b.name); });
     if (!list.length) { view.innerHTML = '<div class="empty">' + I('users', 'big') + '<h3>No clients</h3><div>Save clients once and pick them in one tap on every invoice.</div></div>'; return; }
     view.innerHTML = '<input class="search" id="cq" placeholder="Search clients"><div class="list" id="cl"></div><div style="height:70px"></div>';
@@ -1027,6 +1196,65 @@
       }).join('');
     };
     $('#cq').oninput = draw; draw();
+  }
+  function clientsMenu() {
+    openSheet('<h3>Clients</h3><button class="opt" id="cm_contacts">' + I('users') + 'Import from contacts</button>' +
+      '<button class="opt" id="cm_imp">' + I('upload') + 'Import from Excel (CSV) or vCard file</button>' +
+      '<button class="opt" id="cm_exp">' + I('download') + 'Export to Excel (CSV)</button>' +
+      '<button class="opt" id="cm_tpl">' + I('doc') + 'Download the Excel template</button><input type="file" id="cm_file" accept=".csv,.vcf,text/csv,text/vcard,text/x-vcard" hidden>', function () {
+      $('#cm_contacts').onclick = function () {
+        if (!(navigator.contacts && navigator.contacts.select)) { toast('Not supported on this phone. Export your contacts as a vCard file and use Import.'); return; }
+        navigator.contacts.select(['name', 'tel', 'email'], { multiple: true }).then(function (list) {
+          var n = addClients(list.map(function (c) { return { name: (c.name || [])[0], phone: (c.tel || [])[0], email: (c.email || [])[0] }; }));
+          closeSheet(); toast(n + ' clients added'); renderClients();
+        }).catch(function () {});
+      };
+      $('#cm_imp').onclick = function () { $('#cm_file').click(); };
+      $('#cm_file').onchange = function (e) {
+        var f = e.target.files[0]; if (!f) return;
+        var r = new FileReader();
+        r.onload = function () { var rows = /BEGIN:VCARD/i.test(r.result) ? parseVcf(r.result) : parseClientCsv(r.result); var n = addClients(rows); closeSheet(); toast(n + ' clients added'); renderClients(); };
+        r.readAsText(f);
+      };
+      var csvCell = function (v) { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+      $('#cm_exp').onclick = function () { closeSheet(); shareTextFile('clients-' + today() + '.csv', 'Name,Phone,Email,Address\n' + db().clients.map(function (c) { return [c.name, c.phone, c.email, c.address].map(csvCell).join(','); }).join('\n'), 'text/csv'); };
+      $('#cm_tpl').onclick = function () { closeSheet(); shareTextFile('clients-template.csv', 'Name,Phone,Email,Address\nExample Client,+15551234567,client@example.com,"12 Main Street, City"\n', 'text/csv'); };
+    });
+  }
+  function addClients(rows) {
+    var n = 0, have = {}; db().clients.forEach(function (c) { have[c.name.toLowerCase()] = 1; });
+    rows.forEach(function (r) {
+      var name = String(r.name || '').trim(); if (!name || have[name.toLowerCase()]) return;
+      have[name.toLowerCase()] = 1; S.upsert('clients', { name: name, phone: String(r.phone || '').trim(), email: String(r.email || '').trim(), address: String(r.address || '').trim() }); n++;
+    });
+    return n;
+  }
+  function parseCsv(text) {
+    var rows = [], row = [], cell = '', q = false; text = text.replace(/^\uFEFF/, '');
+    for (var i = 0; i < text.length; i++) {
+      var ch = text[i];
+      if (q) { if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch; }
+      else if (ch === '"') q = true;
+      else if (ch === ',' || ch === ';' || ch === '\t') { row.push(cell); cell = ''; }
+      else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(cell); cell = ''; if (row.some(function (x) { return x.trim(); })) rows.push(row); row = []; }
+      else cell += ch;
+    }
+    row.push(cell); if (row.some(function (x) { return x.trim(); })) rows.push(row);
+    return rows;
+  }
+  function parseClientCsv(text) {
+    var rows = parseCsv(text); if (!rows.length) return [];
+    var head = rows[0].map(function (h) { return h.trim().toLowerCase(); });
+    var col = function (re, dflt) { var k = head.findIndex(function (h) { return re.test(h); }); return k >= 0 ? k : dflt; };
+    var hasHead = head.some(function (h) { return /name|phone|email|address/.test(h); });
+    var ni = hasHead ? col(/name/, 0) : 0, pi = hasHead ? col(/phone|mobile|tel|whatsapp/, -1) : 1, ei = hasHead ? col(/mail/, -1) : 2, ai = hasHead ? col(/address/, -1) : 3;
+    return rows.slice(hasHead ? 1 : 0).map(function (r) { return { name: r[ni], phone: r[pi], email: r[ei], address: r[ai] }; });
+  }
+  function parseVcf(text) {
+    return text.split(/BEGIN:VCARD/i).slice(1).map(function (card) {
+      var g = function (re) { var m = re.exec(card); return m ? m[1].trim() : ''; };
+      return { name: g(/^FN[^:\n]*:(.*)$/mi), phone: g(/^TEL[^:\n]*:(.*)$/mi), email: g(/^EMAIL[^:\n]*:(.*)$/mi), address: g(/^ADR[^:\n]*:(.*)$/mi).replace(/;+/g, ', ').replace(/^, |, $/g, '') };
+    });
   }
   function renderClientEdit(id) {
     var c = S.get('clients', id);
@@ -1048,7 +1276,7 @@
   // ---------- Items ----------
   function renderItems() {
     $('.topbar').style.display = '';
-    setTop('Items', { tab: 'items', fab: function () { productForm(null); }, actions: proPill() });
+    setTop('Items', { tab: 'more', back: true, fab: function () { productForm(null); } });
     var list = db().products;
     if (!list.length) { view.innerHTML = '<div class="empty">' + I('box', 'big') + '<h3>No items</h3><div>Save the products and services you sell, then add them to invoices in one tap.</div></div>'; return; }
     view.innerHTML = '<div class="list">' + list.map(function (p) {
@@ -1057,21 +1285,32 @@
     $$('[data-p]').forEach(function (b) { b.onclick = function () { productForm(S.get('products', b.dataset.p)); }; });
   }
   function renderItemPage() { location.hash = '#/items'; }
+  function taxChips(inputId) {
+    var list = db().taxRates; if (!list.length) return '';
+    return '<div class="pill-btns" style="margin:-4px 0 12px">' + list.map(function (x) { return '<button type="button" data-tc="' + inputId + '" data-r="' + C.num(x.rate) + '">' + esc(x.name) + ' ' + C.num(x.rate) + '%</button>'; }).join('') + '</div>';
+  }
+  function bindTaxChips(inputId) { $$('[data-tc="' + inputId + '"]').forEach(function (b) { b.onclick = function () { var el = $('#' + inputId); el.value = b.dataset.r; el.dispatchEvent(new Event('input')); }; }); }
   function productForm(p) {
     p = p || { name: '', desc: '', rate: '', unit: '', taxRate: '' };
     openSheet('<h3>' + (p.id ? 'Edit Item' : 'Create Item') + '</h3>' +
+      '<div class="seg" id="pf_kind"><button type="button" data-v="product">Product</button><button type="button" data-v="service">Service</button></div>' +
       field('Item Name', '<input type="text" id="pf_n" value="' + esc(p.name) + '" placeholder="Enter item name here">', true) +
       field('Description', '<textarea id="pf_d" style="min-height:56px">' + esc(p.desc) + '</textarea>') +
       '<div class="row">' + field('Price', '<input type="number" inputmode="decimal" id="pf_r" value="' + esc(p.rate) + '">', true) +
       field('Unit', '<select id="pf_u">' + UNITS.map(function (u) { return '<option value="' + esc(u) + '"' + (u === (p.unit || '') ? ' selected' : '') + '>' + (u || 'Optional') + '</option>'; }).join('') + '</select>') + '</div>' +
-      field('Tax Rate (%)', '<input type="number" inputmode="decimal" id="pf_t" value="' + esc(p.taxRate) + '" placeholder="0%">') +
+      field('Tax Rate (%)', '<input type="number" inputmode="decimal" id="pf_t" value="' + esc(p.taxRate) + '" placeholder="0%">') + taxChips('pf_t') +
+      field('HSN / SAC code (optional)', '<input type="text" id="pf_c" value="' + esc(p.code || '') + '">') +
       '<div class="foot">' + (p.id ? '<button class="btn danger" id="pf_del">Delete</button>' : '<button class="btn ghost" id="pf_x">Cancel</button>') + '<button class="btn" id="pf_ok">Save</button></div>', function () {
+      var kind = p.kind || 'service';
+      var markKind = function () { $$('#pf_kind button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === kind); }); };
+      $$('#pf_kind button').forEach(function (b) { b.onclick = function () { kind = b.dataset.v; markKind(); }; }); markKind(); bindTaxChips('pf_t');
+      p._kind = function () { return kind; };
       if ($('#pf_x')) $('#pf_x').onclick = closeSheet;
       if ($('#pf_del')) $('#pf_del').onclick = function () { S.remove('products', p.id); closeSheet(); renderItems(); };
       $('#pf_ok').onclick = function () {
         var n = $('#pf_n').value.trim(); if (!n) { toast('Enter a name'); return; }
         if ($('#pf_r').value === '') { toast('Enter the price'); return; }
-        Object.assign(p, { name: n, desc: $('#pf_d').value.trim(), rate: $('#pf_r').value, unit: $('#pf_u').value, taxRate: $('#pf_t').value, taxable: true });
+        var kd = p._kind(); delete p._kind; Object.assign(p, { name: n, desc: $('#pf_d').value.trim(), rate: $('#pf_r').value, unit: $('#pf_u').value, taxRate: $('#pf_t').value, kind: kd, code: $('#pf_c').value.trim(), taxable: true });
         S.upsert('products', p); closeSheet(); toast('Item saved'); renderItems();
       };
     });
@@ -1084,12 +1323,14 @@
     var item = function (go, icon, label, extra) { return '<a class="li" ' + (go[0] === '#' ? 'href="' + go + '"' : 'id="' + go + '"') + '>' + I(icon) + '<div class="main">' + label + '</div>' + (extra || '') + I('chev', 'chev') + '</a>'; };
     view.innerHTML = (premium() ? '<div class="upgrade-card" style="cursor:default">' + I('crown') + '<div class="grow"><b>You are PRO</b>All features unlocked. Thank you!</div></div>' :
       '<div class="upgrade-card" data-go="#/premium">' + I('crown') + '<div class="grow"><b>Upgrade to PRO</b>Unlock all features</div><span class="go">' + I('chev') + '</span></div>') +
-      '<div class="sec-title">Tools</div><div class="menu">' + item('#/receipts', 'receipt', 'Receipts') + item('#/reports', 'chart', 'Report') +
+      '<div class="sec-title">Tools</div><div class="menu">' + item('#/reports', 'chart', 'Business dashboard') + item('#/expenses', 'wallet', 'Expenses') + (settings().docTypes.receipt === false ? '' : item('#/receipts', 'receipt', 'Receipts')) +
+      item('#/items', 'box', 'Items') + item('#/templates/default', 'tpl', 'Templates') + '</div>' +
+      '<div class="sec-title">Lists</div><div class="menu">' + item('#/taxes', 'percent', 'Taxes') + item('#/terms', 'calendar', 'Payment terms') +
       item('#/paymethods', 'card', 'Payment methods') + item('#/signatures', 'pen', 'Signatures') + '</div>' +
       '<div class="sec-title">Settings</div><div class="menu">' + item('#/business', 'store', 'Business Settings') + item('#/invoice-settings', 'doc', 'Invoice Settings') + item('#/general', 'gear', 'General Settings') + '</div>' +
       '<div class="sec-title">About</div><div class="menu">' + item('mo_share', 'share', 'Share this app') + item('mo_mail', 'mail', 'Contact & feedback') +
       '<a class="li" href="privacy.html">' + I('shield') + '<div class="main">Privacy policy</div>' + I('chev', 'chev') + '</a></div>' +
-      '<div class="tiny center">Invoice Maker · version 2.0</div><div style="height:70px"></div>';
+      '<div class="tiny center">Invoice Maker · version 3.0</div><div style="height:70px"></div>';
     $('#mo_mail').onclick = function () { openExternal('mailto:monir.islam.monirul@gmail.com?subject=' + encodeURIComponent('Invoice Maker feedback')); };
     $('#mo_share').onclick = function () {
       var txt = 'Make professional invoices on your phone: https://play.google.com/store/apps/details?id=com.moniirr.invoicemaker';
@@ -1155,10 +1396,13 @@
     var s = settings();
     var tpl = T.get(s.style.templateId);
     view.innerHTML = '<button class="erow" id="is_tpl"><div class="ic gray">' + I('tpl') + '</div><div class="tx"><b>Default template</b><small>' + esc(tpl.cat) + ' · ' + tpl.id + '</small></div>' + I('chev', 'chev') + '</button>' +
+      '<div class="card"><h2>Documents you use</h2><div class="opt-line"><span>Estimates / Quotations</span>' + sw('is_est', s.docTypes.estimate !== false) + '</div>' +
+      '<div class="opt-line"><span>Receipts</span>' + sw('is_rct', s.docTypes.receipt !== false) + '</div>' +
+      '<div class="opt-line"><span>Call estimates "Quotation"</span>' + sw('is_quo', s.estimateLabel === 'Quotation') + '</div></div>' +
       '<div class="card"><h2>Numbering</h2><div class="row">' + field('Invoice', '<input type="text" data-px="invoice" value="' + esc(s.prefixes.invoice) + '">') +
       field('Estimate', '<input type="text" data-px="estimate" value="' + esc(s.prefixes.estimate) + '">') + field('Receipt', '<input type="text" data-px="receipt" value="' + esc(s.prefixes.receipt) + '">') + '</div></div>' +
       '<div class="card"><h2>Defaults for new invoices</h2>' +
-      field('Payment terms', '<select id="is_terms">' + C.TERMS.filter(function (t) { return t[0] !== 'custom'; }).map(function (t) { return '<option value="' + t[0] + '"' + (t[0] === s.terms ? ' selected' : '') + '>' + t[1] + '</option>'; }).join('') + '</select>') +
+      field('Payment terms', '<select id="is_terms">' + termsOptions(s.terms, false) + '</select>') +
       '<div class="row">' + field('Default tax name', '<input type="text" id="is_tn" value="' + esc(s.taxes[0] ? s.taxes[0].name : '') + '" placeholder="VAT / GST">') +
       field('Rate %', '<input type="number" inputmode="decimal" id="is_tr" value="' + esc(s.taxes[0] ? s.taxes[0].rate : '') + '">') + '</div>' +
       field('Default notes', '<textarea id="is_notes">' + esc(s.notes) + '</textarea>') +
@@ -1167,6 +1411,7 @@
     $('#is_tpl').onclick = function () { location.hash = '#/templates/default'; };
     $('#is_ok').onclick = function () {
       $$('[data-px]').forEach(function (el) { s.prefixes[el.dataset.px] = el.value; });
+      s.docTypes = { estimate: $('#is_est').checked, receipt: $('#is_rct').checked }; s.estimateLabel = $('#is_quo').checked ? 'Quotation' : 'Estimate';
       s.terms = $('#is_terms').value;
       var tn = $('#is_tn').value.trim(), tr = $('#is_tr').value;
       s.taxes = (tn || tr) ? [{ name: tn || 'Tax', rate: tr }] : [];
@@ -1179,6 +1424,7 @@
     setTop('General Settings', { back: true, full: true });
     var s = settings(), P2 = premium();
     view.innerHTML = '<div class="card">' + field('Default currency', currencyButton('gs_cur', s.currency)) +
+      field('Language', '<select id="gs_lang"><option value="en">English</option><option value="bn"' + (s.lang === 'bn' ? ' selected' : '') + '>বাংলা (Bangla)</option></select>') +
       field('Date format', '<select id="gs_df">' + [['ymd', '2026-12-15'], ['dmy', '15/12/2026'], ['mdy', '12/15/2026'], ['long', '15 Dec 2026']].map(function (x) {
         return '<option value="' + x[0] + '"' + (x[0] === s.dateFmt ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select>') + '</div>' +
       '<div class="card"><h2>Your data</h2><div class="small muted">Everything is stored only on this phone. Make a backup file and keep it in Google Drive or email it to yourself.</div><br>' +
@@ -1189,6 +1435,7 @@
       '<button class="link-btn" id="gs_rest">Restore purchase</button>' +
       (P2 ? '' : '<div class="row" style="margin-top:8px"><input type="text" id="gs_code" placeholder="Promo code" autocomplete="off"><button class="btn ghost" style="flex:none" id="gs_codeBtn">Apply</button></div>') + '</div>';
     bindCurrencyButton('gs_cur', function (c) { s.currency = c; S.save(); });
+    $('#gs_lang').onchange = function (e) { s.lang = e.target.value; S.save(); location.reload(); };
     $('#gs_df').onchange = function (e) { s.dateFmt = e.target.value; S.save(); toast('Saved'); };
     $('#gs_backup').onclick = function () { shareTextFile('invoice-maker-backup-' + today() + '.json', S.exportJSON(), 'application/json'); };
     $('#gs_restore').onclick = function () { $('#gs_file').click(); };
@@ -1227,7 +1474,7 @@
   // ---------- Reports ----------
   var repCur = null;
   function renderReports() {
-    setTop('Report', { back: true, full: true });
+    setTop('Business dashboard', { back: true, full: true });
     var docs = db().docs;
     var curs = Object.keys(docs.reduce(function (m, d) { if (d.type === 'invoice') m[d.currency] = 1; return m; }, {}));
     if (!curs.length) curs = [settings().currency];
@@ -1239,6 +1486,7 @@
       tot.inv += t.total; tot.paid += s === 'paid' ? t.total : t.paid;
       if (s !== 'paid') { tot.out += t.balance; if (s === 'overdue') tot.over += t.balance; }
     });
+    var expTot = db().expenses.filter(function (e) { return e.currency === repCur && C.inPeriod(e.date, period); }).reduce(function (a, e) { return a + C.num(e.amount); }, 0);
     var months = C.monthlySales(docs, repCur, 6);
     var max = Math.max.apply(null, months.map(function (m) { return m.invoiced; }).concat([1]));
     var bw = 22, gap = 50, ch = 140, svgw = 40 + months.length * gap;
@@ -1255,7 +1503,9 @@
       '<div class="rep-cards"><div class="stat"><div class="k">Invoiced</div><div class="v">' + esc(money(tot.inv, repCur)) + '</div><div class="tiny">' + inv.length + ' invoices</div></div>' +
       '<div class="stat"><div class="k">Received</div><div class="v" style="color:var(--green)">' + esc(money(tot.paid, repCur)) + '</div></div>' +
       '<div class="stat"><div class="k">Outstanding</div><div class="v" style="color:var(--brand-d)">' + esc(money(tot.out, repCur)) + '</div></div>' +
-      '<div class="stat"><div class="k">Overdue</div><div class="v" style="color:var(--red)">' + esc(money(tot.over, repCur)) + '</div></div></div>' +
+      '<div class="stat"><div class="k">Overdue</div><div class="v" style="color:var(--red)">' + esc(money(tot.over, repCur)) + '</div></div>' +
+      '<div class="stat" data-go="#/expenses"><div class="k">Expenses</div><div class="v" style="color:var(--amber)">' + esc(money(expTot, repCur)) + '</div></div>' +
+      '<div class="stat"><div class="k">Profit (received − expenses)</div><div class="v">' + esc(money(tot.paid - expTot, repCur)) + '</div></div></div>' +
       '<div class="card chart"><h2>Last 6 months</h2><svg viewBox="0 0 ' + svgw + ' ' + (ch + 36) + '">' + bars + '</svg><div class="legend"><span><i style="background:#C7D2FE"></i>Invoiced</span><span><i style="background:#2F54EB"></i>Received</span></div></div>' +
       '<div class="card"><h2>Top clients</h2>' + (top.map(function (c) {
         return '<div class="opt-line"><span><b>' + esc(c.name) + '</b><div class="tiny">' + c.count + ' invoices' + (c.balance ? ' · owes ' + esc(money(c.balance, repCur)) : '') + '</div></span><b>' + esc(money(c.total, repCur)) + '</b></div>';

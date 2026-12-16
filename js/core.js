@@ -108,13 +108,15 @@
     var taxTotal = round(itemTax + docTax, dec);
     var shipping = round(Math.max(0, num(doc.shipping)), dec);
     var total = round(subtotal - discount + taxTotal + shipping, dec);
+    var roundAdj = 0;
+    if (doc.roundOff) { var whole = Math.round(total + 1e-9); roundAdj = round(whole - total, dec); total = whole; }
     var paid = round(Math.max(0, paidAmount(doc)), dec);
     if (doc.status === 'paid' && doc.type !== 'estimate' && paid < total) paid = total; // marked paid in full
     var balance = round(total - paid, dec);
 
     return { lines: lines.map(function (l) { return l.net; }), lineDetail: lines, subtotal: subtotal, itemDiscounts: itemDiscounts,
              discount: discount, taxBase: taxBase, taxLines: taxLines, itemTax: itemTax, docTax: docTax,
-             taxTotal: taxTotal, shipping: shipping, total: total, paid: paid, balance: balance, decimals: dec };
+             taxTotal: taxTotal, shipping: shipping, roundAdj: roundAdj, total: total, paid: paid, balance: balance, decimals: dec };
   }
 
   function paidAmount(doc) {
