@@ -126,7 +126,9 @@ window.I18N_BN = {
     'VAT / GST': 'ভ্যাট / জিএসটি', 'VAT / GST / Sales tax': 'ভ্যাট / জিএসটি / সেলস ট্যাক্স', 'e.g. Payment due within 15 days. Late payments may incur a fee.': 'যেমন: ১৫ দিনের মধ্যে পরিশোধ করতে হবে।',
     'e.g. VAT, GST 18%': 'যেমন: ভ্যাট ১৫%', 'e.g. Net 10 days': 'যেমন: ১০ দিনের মধ্যে', 'e.g. 10': 'যেমন: ১০', 'e.g. Bank transfer': 'যেমন: ব্যাংক ট্রান্সফার',
     'Bank name, account name, account number, SWIFT / PayPal email / wallet number': 'ব্যাংকের নাম, হিসাবের নাম, হিসাব নম্বর / বিকাশ বা ওয়ালেট নম্বর', 'Cash, bank transfer, card…': 'নগদ, ব্যাংক ট্রান্সফার, কার্ড…',
-    'Cash, card, bank transfer…': 'নগদ, কার্ড, ব্যাংক ট্রান্সফার…', 'English': 'English'
+    'Cash, card, bank transfer…': 'নগদ, কার্ড, ব্যাংক ট্রান্সফার…', 'Import from Excel or vCard file': 'Excel বা vCard ফাইল থেকে ইমপোর্ট', 'Select all': 'সব বেছে নিন', 'Import': 'ইমপোর্ট', 'Tick at least one contact': 'অন্তত একটি কন্টাক্টে টিক দিন',
+    'No contacts found on this phone': 'এই ফোনে কোনো কন্টাক্ট পাওয়া যায়নি', 'Could not read that Excel file': 'Excel ফাইলটি পড়া যায়নি', 'Permission to read contacts was not given': 'কন্টাক্ট পড়ার অনুমতি দেওয়া হয়নি',
+    'English': 'English'
   },
   patterns: [
     [/^(\d+) of (\d+) free documents used this month$/, 'এই মাসে $2টির মধ্যে $1টি ফ্রি নথি ব্যবহৃত'],

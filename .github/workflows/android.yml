@@ -33,6 +33,14 @@ jobs:
           npx cap add android
           npx cap sync android
 
+      - name: Add print and contacts features (small native parts)
+        run: |
+          DIR=android/app/src/main/java/com/moniirr/invoicemaker
+          cp native/MainActivity.java native/PrinterPlugin.java native/ContactListPlugin.java "$DIR/"
+          sed -i 's#<application#<uses-permission android:name="android.permission.READ_CONTACTS" />\n    <application#' android/app/src/main/AndroidManifest.xml
+          grep -n "READ_CONTACTS" android/app/src/main/AndroidManifest.xml
+          ls "$DIR"
+
       - name: Make app icons and splash screen
         run: npx capacitor-assets generate --android
 

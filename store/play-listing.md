@@ -48,8 +48,8 @@ Simple, Classic, Professional, Colorful, Geometric and Creative designs. Change 
 • Expense tracking and profit in the business dashboard
 • Product or service items with HSN/SAC codes
 • Saved tax rates and your own payment terms
-• Import clients from Excel (CSV) or vCard, export to Excel
-• Round off totals, upload a signature photo, download or print the PDF
+• Import clients from your phone contacts, Excel or vCard; export to Excel
+• Round off totals, upload a signature photo, download or print the PDF directly
 
 ★ REPORTS
 Invoiced, received, outstanding and overdue totals, a 6-month chart and your top clients. Export to Excel (CSV) for your accountant.
@@ -102,6 +102,9 @@ Let Google set local prices for other countries automatically.
 - **Is all of the user data collected by your app encrypted in transit?** → Not applicable (no data collected)
 - **Do you provide a way for users to request that their data is deleted?** → Not applicable. Users delete their data by clearing app data or uninstalling.
 - Ads: **No, my app does not contain ads**
+
+### Contacts permission (READ_CONTACTS)
+The app asks for this only when the user taps "Import from contacts". Contacts are read on the device, shown for the user to tick, and only the ticked ones are copied into the app's local client list. Nothing is sent off the device, so the Data safety answer stays **No data collected**. If Play Console asks why the permission is needed, answer: "Lets the user pick existing phone contacts to add as invoice clients. Read-only, on-device, optional."
 
 ## Content rating questionnaire (App content > Content rating)
 - **Category:** Utility, Productivity, Communication, or Other
