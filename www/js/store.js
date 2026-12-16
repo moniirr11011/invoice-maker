@@ -17,6 +17,7 @@
         termsText: '',
         dateFmt: 'ymd',
         lang: 'en',
+        theme: 'system',
         docTypes: { estimate: true, receipt: true },
         estimateLabel: 'Estimate',
         customTerms: [],
@@ -52,6 +53,7 @@
       ['docs', 'clients', 'products', 'payMethods', 'signatures', 'expenses', 'taxRates'].forEach(function (k) { d[k] = Array.isArray(data[k]) ? data[k] : []; });
       d.premium = !!data.premium;
       d.promo = data.promo || '';
+      d.offer = data.offer || null;
       merge(d.settings, data.settings || {});
       // older versions stored terms text in settings.terms
       if (d.settings.terms && !/^(receipt|net\d+|custom)$/.test(d.settings.terms)) { d.settings.termsText = d.settings.terms; d.settings.terms = 'net15'; }
@@ -90,7 +92,7 @@
 
   function exportJSON() {
     var copy = JSON.parse(JSON.stringify(load()));
-    delete copy.premium; delete copy.promo;
+    delete copy.premium; delete copy.promo; delete copy.offer;
     return JSON.stringify(copy, null, 2);
   }
 

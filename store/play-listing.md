@@ -92,6 +92,16 @@ Create these with the exact Product IDs (the app looks for them):
 
 Let Google set local prices for other countries automatically.
 
+### Discount offers (needed for the in-app "30% OFF / 50% OFF" promotions)
+On the **premium_yearly** subscription, open its base plan and click **Add offer** twice:
+
+| Offer ID (exact) | Eligibility | Phase | Price |
+|---|---|---|---|
+| `promo30` | Developer determined | 1 year, single payment | 30% below the yearly price |
+| `promo50` | Developer determined | 1 year, single payment | 50% below the yearly price |
+
+How the app uses them: when a free user opens the PRO screen and leaves without buying, the app shows a "Special discount" with a real 24-hour countdown (30% the first time). When the 24 hours end the offer disappears for 7 days; the next time it is 50%. The discount applies to the first year, then the regular yearly price. If an offer is not set up in Play Console, the app does not show that promotion at all, so it never advertises a discount it cannot give.
+
 **Reviewer access:** in Play Console > App content > Sign in details, reviewers are told to enter promo code `PLAYREVIEW2026` in Settings > General Settings to unlock PRO. This code is only for Google review; you can change it later in `www/js/app.js`.
 
 ---

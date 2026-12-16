@@ -3,6 +3,6 @@
   "appName": "Invoice Maker",
   "webDir": "www",
   "android": {
-    "backgroundColor": "#F5F6FA"
+    "backgroundColor": "#EAF3EF"
   }
 }

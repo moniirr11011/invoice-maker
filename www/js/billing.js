@@ -1,6 +1,7 @@
 /* PRO through Google Play Billing (cordova-plugin-purchase, free & open source).
    Create these in Play Console > Monetize with Play:
-     Subscriptions:  premium_monthly, premium_yearly (add a 7-day free trial offer to yearly)
+     Subscriptions:  premium_monthly, premium_yearly (add a 7-day free trial offer to yearly,
+                     plus discount offers with offer IDs promo30 and promo50 for the in-app promotions)
      One-time product: premium_lifetime
    In a normal web browser there is no Play Store, so the buttons explain that. */
 (function () {
@@ -39,30 +40,32 @@
     setPremium(PRODUCTS.some(function (id) { return store.owned(id); }));
   }
 
-  function offerOf(id) {
-    if (!store) return null;
-    var p = store.get(id);
-    return p && p.getOffer ? p.getOffer() : null;
+  function isPromo(o) { return /promo\d+/.test(String(o && o.id || '')) || ((o && o.tags) || []).some(function (t) { return /^promo\d+$/.test(t); }); }
+  function hasTag(o, tag) { return String(o && o.id || '').indexOf(tag) >= 0 || ((o && o.tags) || []).indexOf(tag) >= 0; }
+  function offers(id) { var p = store && store.get(id); return (p && p.offers) || []; }
+  function freePhase(o) { return (o.pricingPhases || []).some(function (ph) { return ph.priceMicros === 0; }); }
+  function paidPrice(o, first) {
+    var phases = (o.pricingPhases || []).filter(function (ph) { return ph.priceMicros > 0; });
+    var ph = first ? phases[0] : phases[phases.length - 1];
+    return ph ? ph.price : null;
   }
-
-  // Price text of the main (paid) phase, e.g. "$19.99"
+  // Regular price text, e.g. "$19.99" (ignores promo offers)
   function price(id) {
-    var offer = offerOf(id);
-    if (!offer || !offer.pricingPhases) return null;
-    var phases = offer.pricingPhases.filter(function (ph) { return ph.priceMicros > 0; });
-    return (phases[phases.length - 1] || offer.pricingPhases[0]).price;
+    var list = offers(id).filter(function (o) { return !isPromo(o); });
+    if (!list.length) return null;
+    return paidPrice(list[list.length - 1]) || paidPrice(list[0]);
   }
-  function hasTrial(id) {
-    var p = store && store.get(id);
-    return !!(p && p.offers && p.offers.some(function (o) { return (o.pricingPhases || []).some(function (ph) { return ph.priceMicros === 0; }); }));
-  }
+  function hasTrial(id) { return offers(id).some(function (o) { return !isPromo(o) && freePhase(o); }); }
+  // A real discounted offer set up in Play Console with offer ID or tag like "promo30"
+  function promoOffer(id, tag) { return offers(id).find(function (o) { return hasTag(o, tag); }) || null; }
+  function promoPrice(id, tag) { var o = promoOffer(id, tag); return o ? paidPrice(o, true) : null; }
 
-  function buy(id) {
+  function buy(id, tag) {
     return new Promise(function (resolve, reject) {
       if (!store || !ready) { reject(new Error('Purchases work in the Android app installed from Google Play.')); return; }
-      var p = store.get(id);
-      var offers = (p && p.offers) || [];
-      var offer = offers.find(function (o) { return (o.pricingPhases || []).some(function (ph) { return ph.priceMicros === 0; }); }) || offerOf(id);
+      var list = offers(id), offer = null;
+      if (tag) offer = promoOffer(id, tag);
+      if (!offer) offer = list.find(function (o) { return !isPromo(o) && freePhase(o); }) || list.find(function (o) { return !isPromo(o); }) || list[0];
       if (!offer) { reject(new Error('This plan is not available right now. Please try again later.')); return; }
       offer.order().then(function (err) { if (err) reject(new Error(err.message || 'Purchase cancelled')); else resolve(); });
     });
@@ -82,6 +85,7 @@
 
   window.Billing = {
     PRODUCTS: PRODUCTS, buy: buy, restore: restore, manage: manage, price: price, hasTrial: hasTrial,
+    hasPromo: function (id, tag) { return !!promoOffer(id, tag); }, promoPrice: promoPrice,
     available: function () { return !!store && ready; },
     onChange: function (f) { listeners.push(f); }
   };
