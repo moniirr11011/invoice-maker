@@ -227,6 +227,7 @@
       case undefined: return renderHome();
       case 'invoices': return renderDocList('invoice');
       case 'expenses': return renderExpenses();
+      case 'brand': return renderBrand();
       case 'taxes': return renderTaxes();
       case 'terms': return renderTerms();
       case 'estimates': return renderDocList('estimate');
@@ -416,6 +417,159 @@
     if (settings().docTypes.estimate !== false) opts.push(['estimate', 'est', LABEL.estimate]);
     if (settings().docTypes.receipt !== false) opts.push(['receipt', 'receipt', 'Receipt']);
     openSheet('<h3>Create new</h3>' + opts.map(function (o) { return '<button class="opt" data-go="#/new/' + o[0] + '">' + I(o[1]) + o[2] + '</button>'; }).join(''));
+  }
+
+  // ---------- Brand Match: style invoices from the user's OWN website (logo, colours, font) ----------
+  var brandState = null;
+  function netGet(url, kind) {
+    var H = plugin('CapacitorHttp');
+    if (native() && H) {
+      return H.get({ url: url, responseType: kind === 'blob' ? 'blob' : 'text', connectTimeout: 12000, readTimeout: 12000 }).then(function (r) {
+        if (r.status >= 400) throw new Error('HTTP ' + r.status);
+        if (kind !== 'blob') return typeof r.data === 'string' ? r.data : JSON.stringify(r.data);
+        var ct = (r.headers && (r.headers['Content-Type'] || r.headers['content-type']) || '').split(';')[0] || guessType(url);
+        return 'data:' + ct + ';base64,' + r.data;
+      });
+    }
+    return fetch(url).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      if (kind !== 'blob') return r.text();
+      return r.blob().then(function (b) { return new Promise(function (res, rej) { var fr = new FileReader(); fr.onload = function () { res(fr.result); }; fr.onerror = rej; fr.readAsDataURL(b); }); });
+    });
+  }
+  function guessType(u) { return /\.svg(\?|$)/i.test(u) ? 'image/svg+xml' : (/\.ico(\?|$)/i.test(u) ? 'image/x-icon' : (/\.jpe?g(\?|$)/i.test(u) ? 'image/jpeg' : 'image/png')); }
+  // Draw any image (png, jpg, svg, ico) onto a canvas: returns {png, w, h, colors}
+  function readImage(dataUrl) {
+    return new Promise(function (resolve) {
+      var img = new Image();
+      img.onload = function () {
+        var w = img.naturalWidth || 300, h = img.naturalHeight || 300;
+        if (w < 40 || h < 40) { resolve(null); return; }
+        var k = Math.min(1, 480 / Math.max(w, h)), cv = document.createElement('canvas');
+        cv.width = Math.max(1, Math.round(w * k)); cv.height = Math.max(1, Math.round(h * k));
+        var g = cv.getContext('2d'); g.drawImage(img, 0, 0, cv.width, cv.height);
+        try { resolve({ png: cv.toDataURL('image/png'), w: w, h: h, colors: dominantColors(g.getImageData(0, 0, cv.width, cv.height).data) }); } catch (e) { resolve(null); }
+      };
+      img.onerror = function () { resolve(null); };
+      img.src = dataUrl;
+    });
+  }
+  function dominantColors(px) {
+    var count = {}, step = Math.max(4, Math.floor(px.length / 4 / 6000) * 4);
+    for (var i = 0; i < px.length; i += step) {
+      var r = px[i], g = px[i + 1], b = px[i + 2], a = px[i + 3];
+      if (a < 200) continue;
+      var mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+      if (mx > 238 && mn > 238) continue;               // white
+      var sat = mx ? (mx - mn) / mx : 0;
+      var key = (r >> 4) + ',' + (g >> 4) + ',' + (b >> 4);
+      var c = count[key] || (count[key] = { n: 0, r: 0, g: 0, b: 0, w: 0 });
+      c.n++; c.r += r; c.g += g; c.b += b; c.w += 0.35 + sat;   // colourful pixels count more than grey ones
+    }
+    var list = Object.keys(count).map(function (k) { var c = count[k]; return { r: c.r / c.n, g: c.g / c.n, b: c.b / c.n, w: c.w }; }).sort(function (a, b) { return b.w - a.w; });
+    var out = [];
+    list.forEach(function (c) {
+      if (out.length >= 3) return;
+      if (out.some(function (o) { return Math.abs(o.r - c.r) + Math.abs(o.g - c.g) + Math.abs(o.b - c.b) < 90; })) return;
+      out.push(c);
+    });
+    return out.map(function (c) {
+      // darken very light colours so white text stays readable on them
+      var lum = (0.299 * c.r + 0.587 * c.g + 0.114 * c.b), f = lum > 170 ? 170 / lum : 1;
+      return '#' + [c.r * f, c.g * f, c.b * f].map(function (v) { return ('0' + Math.round(v).toString(16)).slice(-2); }).join('').toUpperCase();
+    });
+  }
+  function parseSite(html, base) {
+    var doc = new DOMParser().parseFromString(html, 'text/html');
+    var abs = function (u) { try { return new URL(u, base).href; } catch (e) { return ''; } };
+    var logos = [], add = function (u, score) { u = abs(u); if (u && /^https?:/i.test(u) && !logos.some(function (l) { return l.url === u; })) logos.push({ url: u, score: score }); };
+    Array.prototype.forEach.call(doc.querySelectorAll('img'), function (im) {
+      var sig = [im.getAttribute('src'), im.getAttribute('alt'), im.className, im.id, im.parentElement && im.parentElement.className].join(' ').toLowerCase();
+      var src = im.getAttribute('src') || im.getAttribute('data-src');
+      if (src && /logo|brand/.test(sig)) add(src, im.closest && im.closest('header, nav, [class*=header], [class*=navbar]') ? 10 : 8);
+    });
+    Array.prototype.forEach.call(doc.querySelectorAll('link[rel*=icon]'), function (l) {
+      var rel = (l.getAttribute('rel') || '').toLowerCase(), size = parseInt((l.getAttribute('sizes') || '0').split('x')[0], 10) || 0;
+      if (l.getAttribute('href')) add(l.getAttribute('href'), /apple/.test(rel) ? 7 : (size >= 96 ? 6 : 3));
+    });
+    var og = doc.querySelector('meta[property="og:logo"], meta[itemprop=logo]'); if (og && og.getAttribute('content')) add(og.getAttribute('content'), 9);
+    add('/favicon.ico', 1);
+    logos.sort(function (a, b) { return b.score - a.score; });
+    var theme = doc.querySelector('meta[name=theme-color]');
+    var tc = theme && /^#[0-9a-f]{6}$/i.test((theme.getAttribute('content') || '').trim()) ? theme.getAttribute('content').trim().toUpperCase() : '';
+    var fontSig = (html.match(/font-family\s*:\s*([^;}{<]{3,80})/i) || ['', ''])[1].toLowerCase() + ' ' + (html.match(/fonts\.googleapis\.com\/css2?\?family=([^"'&]+)/i) || ['', ''])[1].toLowerCase();
+    var font = /mono|courier/.test(fontSig) ? 'mono' : (/(^|[^-])serif|georgia|times|playfair|merriweather|garamond|lora/.test(fontSig) && !/sans-serif\s*$/.test(fontSig.split(',')[0]) && !/^[^,]*sans/.test(fontSig) ? 'serif' : 'sans');
+    return { logos: logos.slice(0, 8), themeColor: tc, font: font };
+  }
+  function suggestTemplates(hex) {
+    var n = parseInt(hex.slice(1), 16), r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+    var sat = mx ? (mx - mn) / mx : 0, lum = 0.299 * r + 0.587 * g + 0.114 * b;
+    if (sat < 0.2) return ['s01', 'p02', 's04', 'p05', 'c01', 'p06'];
+    if (lum < 90) return ['p01', 'p05', 'p02', 'g01', 's02', 'p07'];
+    return ['k01', 'p03', 's05', 'p08', 'g03', 'k07'];
+  }
+  function renderBrand() {
+    if (!premium()) { location.replace('#/premium'); toast('Brand Match is a PRO feature'); return; }
+    setTop('Brand Match', { back: true, full: true });
+    var st = brandState;
+    var h = '<div class="card"><h2>Match your invoices to your brand</h2><div class="small muted" style="margin-bottom:10px">Type your own business website. The app reads your logo, colours and font from it and suggests matching invoice designs.</div>' +
+      field('Your business website', '<input type="url" id="bm_url" inputmode="url" autocapitalize="off" value="' + esc(st ? st.url : (settings().business.website || '')) + '" placeholder="e.g. www.mybusiness.com">') +
+      '<label class="check" style="align-items:flex-start;margin-bottom:12px"><input type="checkbox" id="bm_own"' + (st ? ' checked' : '') + '><span>This is my own business, and I have the right to use its logo and name.</span></label>' +
+      '<button class="btn block" id="bm_go">' + I('search') + 'Find my brand</button><div class="tiny" style="margin-top:8px">Needs an internet connection. Only for your own business: invoices must not be made in another company\'s name.</div></div>';
+    if (st) {
+      h += '<div class="card"><h2>1. Choose your logo</h2>' + (st.logos.length ? '<div class="bm-logos">' + st.logos.map(function (l, i) { return '<button class="bm-logo' + (i === st.logo ? ' on' : '') + '" data-l="' + i + '"><img src="' + l.png + '" alt=""></button>'; }).join('') +
+        '<button class="bm-logo' + (st.logo === -1 ? ' on' : '') + '" data-l="-1"><span class="tiny">Keep my current logo</span></button></div>' : '<div class="tiny">No logo was found on that website. You can upload one in Business Settings.</div>') + '</div>' +
+        '<div class="card"><h2>2. Choose your colour</h2><div class="swatches">' + st.colors.map(function (c) { return '<button class="sw' + (c === st.color ? ' on' : '') + '" data-c="' + c + '" style="background:' + c + '"></button>'; }).join('') + '</div>' +
+        '<div class="sec-title" style="margin-top:14px">Font</div><div class="pill-btns">' + [['sans', 'Modern'], ['serif', 'Elegant'], ['mono', 'Typewriter']].map(function (f) { return '<button data-f="' + f[0] + '"' + (st.font === f[0] ? ' class="on"' : '') + ' style="font-family:' + T.FONTS[f[0]] + '">' + f[1] + (f[0] === st.siteFont ? ' ✓' : '') + '</button>'; }).join('') + '</div></div>' +
+        '<div class="card"><h2>3. Choose a design</h2><div class="tstrip" id="bm_tpls">' + st.templates.map(function (id) { return '<button class="tcard' + (id === st.templateId ? ' sel' : '') + '" data-t="' + id + '"><div class="page-frame" style="width:72px;height:102px"><div class="page-scale" style="transform:scale(' + (72 / T.W) + ');width:' + T.W + 'px">' + T.render(T.sample(settings().currency), brandCtx(st, id)) + '</div></div></button>'; }).join('') + '</div></div>' +
+        '<div class="preview-wrap" id="bm_prev"></div><div style="height:76px"></div><div class="actionbar"><button class="btn" id="bm_apply">Use this brand for my invoices</button></div>';
+    }
+    view.innerHTML = h;
+    if (st) {
+      var w = Math.min(view.clientWidth - 40, 520);
+      $('#bm_prev').innerHTML = '<div class="page-frame" style="width:' + w + 'px;height:' + Math.round(T.H * w / T.W) + 'px"><div class="page-scale" style="transform:scale(' + (w / T.W) + ');width:' + T.W + 'px">' + T.render(T.sample(settings().currency), brandCtx(st, st.templateId)) + '</div></div>';
+      $$('[data-l]').forEach(function (b) { b.onclick = function () { st.logo = +b.dataset.l; renderBrandKeep(); }; });
+      $$('[data-c]').forEach(function (b) { b.onclick = function () { st.color = b.dataset.c; renderBrandKeep(); }; });
+      $$('[data-f]').forEach(function (b) { b.onclick = function () { st.font = b.dataset.f; renderBrandKeep(); }; });
+      $$('#bm_tpls [data-t]').forEach(function (b) { b.onclick = function () { st.templateId = b.dataset.t; renderBrandKeep(); }; });
+      $('#bm_apply').onclick = function () {
+        var s0 = settings();
+        if (st.logo >= 0 && st.logos[st.logo]) s0.business.logo = st.logos[st.logo].png;
+        if (!s0.business.website) s0.business.website = st.url.replace(/^https?:\/\//, '').replace(/\/$/, '');
+        s0.style.templateId = st.templateId; s0.style.color = st.color; s0.style.font = st.font;
+        S.save(); brandState = null; toast('Brand saved for new invoices'); history.back();
+      };
+    }
+    $('#bm_go').onclick = function () {
+      var url = $('#bm_url').value.trim();
+      if (!url) { toast('Type your website address'); return; }
+      if (!$('#bm_own').checked) { toast('Please confirm this is your own business'); return; }
+      if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+      var btn = $('#bm_go'); btn.disabled = true; btn.textContent = 'Reading your website…';
+      netGet(url, 'text').then(function (html) {
+        var info = parseSite(html, url);
+        return Promise.all(info.logos.map(function (l) { return netGet(l.url, 'blob').then(readImage).catch(function () { return null; }); })).then(function (imgs) {
+          var logos = imgs.filter(Boolean).filter(function (x, i, arr) { return arr.findIndex(function (y) { return y.png === x.png; }) === i; }).slice(0, 5);
+          var colors = [];
+          var push = function (c) { if (c && colors.indexOf(c) < 0) colors.push(c); };
+          push(info.themeColor); logos.forEach(function (l) { l.colors.forEach(push); });
+          if (!colors.length) push('#1F2937');
+          colors = colors.slice(0, 6);
+          brandState = { url: url, logos: logos, logo: logos.length ? 0 : -1, colors: colors, color: colors[0], font: info.font, siteFont: info.font, templates: suggestTemplates(colors[0]) };
+          brandState.templateId = brandState.templates[0];
+          renderBrand();
+        });
+      }).catch(function () {
+        btn.disabled = false; btn.innerHTML = I('search') + 'Find my brand';
+        toast(native() ? 'Could not read that website. Check the address and your internet.' : 'Could not read that website here. This feature works in the installed Android app.');
+      });
+    };
+  }
+  function renderBrandKeep() { var y = window.scrollY; renderBrand(); window.scrollTo(0, y); }
+  function brandCtx(st, tplId) {
+    var biz = clone(settings().business);
+    if (st.logo >= 0 && st.logos[st.logo]) biz.logo = st.logos[st.logo].png;
+    return { business: biz, style: { templateId: tplId, color: st.color, font: st.font }, sample: true, premium: true };
   }
 
   // ---------- Expenses ----------
@@ -1433,7 +1587,7 @@
     view.innerHTML = (premium() ? '<div class="upgrade-card" style="cursor:default">' + I('crown') + '<div class="grow"><b>You are PRO</b>All features unlocked. Thank you!</div></div>' :
       (promoBanner() || '<div class="upgrade-card" data-go="#/premium">' + I('crown') + '<div class="grow"><b>Upgrade to PRO</b>Unlock all features</div><span class="go">' + I('chev') + '</span></div>')) +
       '<div class="sec-title">Tools</div><div class="menu">' + item('#/reports', 'chart', 'Business dashboard') + item('#/expenses', 'wallet', 'Expenses') + (settings().docTypes.receipt === false ? '' : item('#/receipts', 'receipt', 'Receipts')) +
-      item('#/items', 'box', 'Items') + item('#/templates/default', 'tpl', 'Templates') + '</div>' +
+      item('#/items', 'box', 'Items') + item('#/templates/default', 'tpl', 'Templates') + item('#/brand', 'star', 'Brand Match', premium() ? '' : '<span class="lock">PRO</span>') + '</div>' +
       '<div class="sec-title">Lists</div><div class="menu">' + item('#/taxes', 'percent', 'Taxes') + item('#/terms', 'calendar', 'Payment terms') +
       item('#/paymethods', 'card', 'Payment methods') + item('#/signatures', 'pen', 'Signatures') + '</div>' +
       '<div class="sec-title">Settings</div><div class="menu">' + item('#/business', 'store', 'Business Settings') + item('#/invoice-settings', 'doc', 'Invoice Settings') + item('#/general', 'gear', 'General Settings') + '</div>' +

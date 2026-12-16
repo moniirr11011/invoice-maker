@@ -290,3 +290,9 @@ html[data-theme=dark] .logo-box img { background: #fff; }
 .cd.big i { background: #F43F5E; color: #fff; font-size: 22px; padding: 6px 10px; min-width: 46px; }
 .btn.gold { background: #FFC400; color: #2A1E00; }
 .plan s { color: var(--ink-3); font-weight: 500; font-size: 12.5px; display: block; }
+
+.bm-logos { display: flex; gap: 10px; flex-wrap: wrap; }
+.bm-logo { width: 84px; height: 84px; border-radius: 12px; border: 2px solid var(--line); background: #fff; display: grid; place-items: center; padding: 6px; cursor: pointer; }
+.bm-logo.on { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(var(--brand-rgb),.2); }
+.bm-logo img { max-width: 100%; max-height: 100%; }
+html[data-theme=dark] .bm-logo span { color: #4C5F58; }
