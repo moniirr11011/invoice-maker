@@ -128,7 +128,7 @@ window.I18N_BN = {
     'Bank name, account name, account number, SWIFT / PayPal email / wallet number': 'ব্যাংকের নাম, হিসাবের নাম, হিসাব নম্বর / বিকাশ বা ওয়ালেট নম্বর', 'Cash, bank transfer, card…': 'নগদ, ব্যাংক ট্রান্সফার, কার্ড…',
     'Cash, card, bank transfer…': 'নগদ, কার্ড, ব্যাংক ট্রান্সফার…', 'Import from Excel or vCard file': 'Excel বা vCard ফাইল থেকে ইমপোর্ট', 'Select all': 'সব বেছে নিন', 'Import': 'ইমপোর্ট', 'Tick at least one contact': 'অন্তত একটি কন্টাক্টে টিক দিন',
     'No contacts found on this phone': 'এই ফোনে কোনো কন্টাক্ট পাওয়া যায়নি', 'Could not read that Excel file': 'Excel ফাইলটি পড়া যায়নি', 'Permission to read contacts was not given': 'কন্টাক্ট পড়ার অনুমতি দেওয়া হয়নি',
-    'Limited offer ends in': 'সীমিত অফার শেষ হবে', 'Get': 'নিন', 'OFF': 'ছাড়', 'Special discount for you': 'আপনার জন্য বিশেষ ছাড়', 'Claim discount →': 'ছাড় নিন →', 'Claim discount': 'ছাড় নিন',
+    'New user offer': 'নতুন ব্যবহারকারীর অফার', 'On your first year of PRO': 'PRO-এর প্রথম বছরে', 'Limited offer ends in': 'সীমিত অফার শেষ হবে', 'Get': 'নিন', 'OFF': 'ছাড়', 'Special discount for you': 'আপনার জন্য বিশেষ ছাড়', 'Claim discount →': 'ছাড় নিন →', 'Claim discount': 'ছাড় নিন',
     'No thanks': 'না, ধন্যবাদ', 'On the yearly PRO plan, for the first year.': 'বার্ষিক PRO প্ল্যানে, প্রথম বছরের জন্য।', 'Discount on the first year, then the regular price': 'প্রথম বছরে ছাড়, তারপর সাধারণ মূল্য',
     'Appearance': 'চেহারা', 'Same as phone': 'ফোনের মতো', 'Light': 'লাইট', 'Dark': 'ডার্ক',
     'English': 'English'

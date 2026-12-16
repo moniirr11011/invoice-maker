@@ -100,7 +100,7 @@ On the **premium_yearly** subscription, open its base plan and click **Add offer
 | `promo30` | Developer determined | 1 year, single payment | 30% below the yearly price |
 | `promo50` | Developer determined | 1 year, single payment | 50% below the yearly price |
 
-How the app uses them: when a free user opens the PRO screen and leaves without buying, the app shows a "Special discount" with a real 24-hour countdown (30% the first time). When the 24 hours end the offer disappears for 7 days; the next time it is 50%. The discount applies to the first year, then the regular yearly price. If an offer is not set up in Play Console, the app does not show that promotion at all, so it never advertises a discount it cannot give.
+How the app uses them: free users always see a "30% OFF - New user offer" banner (offer `promo30`, 30% off the first year, no timer). When a free user opens the PRO screen and leaves without buying, the app shows a "Special discount" of 50% (`promo50`) with a real 24-hour countdown; when it ends, the 50% offer rests for 7 days and the 30% banner returns. After the first year the regular yearly price applies. If an offer is not set up in Play Console, the app does not show that promotion, so it never advertises a discount it cannot give.
 
 **Reviewer access:** in Play Console > App content > Sign in details, reviewers are told to enter promo code `PLAYREVIEW2026` in Settings > General Settings to unlock PRO. This code is only for Google review; you can change it later in `www/js/app.js`.
 
