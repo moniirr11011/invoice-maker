@@ -84,7 +84,60 @@
     $('#fab').onclick = opts.fab || null;
     $$('#tabs a').forEach(function (a) { a.classList.toggle('on', a.dataset.tab === opts.tab); });
   }
-  function proPill() { return premium() ? '' : '<button class="pro-pill" data-go="#/premium">' + I('crown') + 'PRO</button>'; }
+  function proPill() { if (premium()) return ''; var o = activeOffer(); return o ? '<button class="pro-pill off" data-go="#/premium">-' + o.pct + '%</button>' : '<button class="pro-pill" data-go="#/premium">' + I('crown') + 'PRO</button>'; }
+
+  // ---------- Theme ----------
+  function applyTheme() {
+    var t = settings().theme || 'system';
+    if (t === 'system') t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', t);
+    var m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', t === 'dark' ? '#131C19' : '#F4FAF7');
+  }
+  applyTheme();
+  if (window.matchMedia) { try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme); } catch (e) {} }
+
+  // ---------- Limited-time discount (a real Play offer: IDs promo30 / promo50 on premium_yearly) ----------
+  var OFFER_HOURS = 24, OFFER_REST_DAYS = 7;
+  function activeOffer() {
+    var o = db().offer;
+    if (!o || !o.start || premium()) return null;
+    if (Date.now() > o.start + OFFER_HOURS * 3600000) return null;
+    if (window.Billing.available() && !window.Billing.hasPromo('premium_yearly', o.tag)) return null; // never advertise a discount Play cannot give
+    return o;
+  }
+  function maybeStartOffer() {
+    if (premium() || activeOffer()) return false;
+    var d = db(), prev = d.offer;
+    if (prev && prev.start && Date.now() < prev.start + (OFFER_HOURS + OFFER_REST_DAYS * 24) * 3600000) return false; // rest period between offers
+    var pct = prev && prev.count ? 50 : 30, tag = 'promo' + pct;
+    if (window.Billing.available() && !window.Billing.hasPromo('premium_yearly', tag)) return false;
+    d.offer = { tag: tag, pct: pct, start: Date.now(), count: (prev && prev.count || 0) + 1 }; S.save();
+    return true;
+  }
+  function cdHTML(cls) { return '<span class="cd' + (cls ? ' ' + cls : '') + '" data-cd><i>--</i>:<i>--</i>:<i>--</i></span>'; }
+  function tickCountdown() {
+    var o = activeOffer(), els = $$('[data-cd]'); if (!els.length) return;
+    if (!o) { if (db().offer && !premium()) route(); return; }
+    var left = Math.max(0, Math.floor((o.start + OFFER_HOURS * 3600000 - Date.now()) / 1000));
+    var p2 = function (n) { return ('0' + n).slice(-2); };
+    var parts = [p2(Math.floor(left / 3600)), p2(Math.floor(left % 3600 / 60)), p2(left % 60)];
+    els.forEach(function (el) { var is = el.querySelectorAll('i'); for (var k = 0; k < 3; k++) if (is[k].textContent !== parts[k]) is[k].textContent = parts[k]; });
+  }
+  setInterval(tickCountdown, 1000);
+  function promoBanner() {
+    var o = activeOffer(); if (!o) return '';
+    return '<div class="promo" data-go="#/premium"><div class="burst"><span>' + o.pct + '%<small>OFF</small></span></div><div class="pt"><b>Limited offer ends in</b>' + cdHTML() + '</div><button class="get">Get</button></div>';
+  }
+  function offerPopup() {
+    var o = activeOffer(); if (!o) return;
+    openSheet('<h3>Special discount for you</h3><div class="ticket"><span class="notr">' + o.pct + '% OFF</span></div>' + cdHTML('big') +
+      '<p class="center muted small" style="margin:-6px 0 12px">On the yearly PRO plan, for the first year.</p>' +
+      '<button class="btn gold block" id="of_go">Claim discount →</button><button class="link-btn" id="of_no" style="display:block;margin:8px auto 0;color:var(--ink-3)">No thanks</button>', function () {
+      tickCountdown();
+      $('#of_go').onclick = function () { closeSheet(); plan = 'premium_yearly'; location.hash = '#/premium'; };
+      $('#of_no').onclick = closeSheet;
+    });
+  }
 
   // ---------- Sheets ----------
   function openSheet(html, onOpen) {
@@ -156,9 +209,12 @@
     return t.pro || !!style.color || (style.shading && style.shading !== 'none') || !!style.font;
   }
 
+  var lastHash = '';
   // ---------- Router ----------
   function route() {
     closeSheet(); applyLabels();
+    var cameFromPaywall = /^#\/premium/.test(lastHash) && !/^#\/premium/.test(location.hash); lastHash = location.hash;
+    if (cameFromPaywall && !premium() && settings().onboarded && maybeStartOffer()) setTimeout(offerPopup, 350);
     $('.topbar').style.display = '';
     var h = location.hash.replace(/^#/, '') || '/';
     var p = h.split('/').filter(Boolean);
@@ -337,7 +393,7 @@
       '<div class="ov"><div class="stat paid"><div class="k">Paid</div><div class="v">' + fmtMulti(o.paid) + '</div></div>' +
       '<div class="stat unpaid"><div class="k">Unpaid</div><div class="v">' + fmtMulti(o.unpaid) + '</div></div>' +
       '<div class="stat overdue"><div class="k">Overdue</div><div class="v">' + fmtMulti(o.overdue) + '</div></div></div>' +
-      '<div class="sec-title">Create new</div><div class="qa">' + qa.map(function (q) { return '<a href="' + q[0] + '"><span>' + I(q[1]) + '</span>' + q[2] + '</a>'; }).join('') + '</div>';
+      promoBanner() + '<div class="sec-title">Create new</div><div class="qa">' + qa.map(function (q) { return '<a href="' + q[0] + '"><span>' + I(q[1]) + '</span>' + q[2] + '</a>'; }).join('') + '</div>';
     if (!premium()) {
       var lim = C.canCreateDoc(db().docs, false);
       h += '<div class="banner" data-go="#/premium">' + I('crown') + '<div class="t"><b>' + lim.used + ' of ' + lim.limit + ' free documents used this month</b>Go PRO for unlimited invoices and 100+ templates' +
@@ -446,7 +502,8 @@
         '<div class="stat unpaid" data-f="unpaid"><div class="k">Unpaid</div><div class="v">' + fmtMulti(o.unpaid) + '</div></div>' +
         '<div class="stat overdue" data-f="overdue"><div class="k">Overdue</div><div class="v">' + fmtMulti(o.overdue) + '</div></div></div>';
     }
-    if (!premium() && type !== 'receipt') {
+    if (type !== 'receipt') h += promoBanner();
+    if (!premium() && type !== 'receipt' && !activeOffer()) {
       var lim = C.canCreateDoc(db().docs, false);
       h += '<div class="banner" data-go="#/premium">' + I('crown') + '<div class="t"><b>' + lim.used + ' of ' + lim.limit + ' free documents used this month</b>Go PRO for unlimited invoices and 100+ templates' +
         '<div class="meter"><i style="width:' + Math.min(100, lim.used / lim.limit * 100) + '%"></i></div></div>' + I('chev') + '</div>';
@@ -676,7 +733,7 @@
       field('Discount', '<input type="number" inputmode="decimal" id="it_dv" value="' + esc(it.discValue) + '" placeholder="0">') + '</div>' +
       field('Tax Rate (%)', '<input type="number" inputmode="decimal" id="it_tax" value="' + esc(it.taxRate) + '" placeholder="0%">') + taxChips('it_tax') +
       field('HSN / SAC code (optional)', '<input type="text" id="it_code" value="' + esc(it.code || '') + '">') +
-      '<div class="subline" style="background:#F6F7FB"><span>Amount</span><b id="it_amt"></b></div>' +
+      '<div class="subline" style="background:var(--tint)"><span>Amount</span><b id="it_amt"></b></div>' +
       (isNew ? '<label class="check" style="margin:4px 0 6px"><input type="checkbox" id="it_saveP" checked> Save to my items list</label>' : '') +
       '<div class="foot">' + (isNew ? '<button class="btn ghost" id="it_x">Cancel</button>' : '<button class="btn danger" id="it_del">Delete</button>') + '<button class="btn" id="it_ok">Save</button></div>', function () {
       var kind = it.kind || 'service';
@@ -1371,7 +1428,7 @@
     setTop('More', { tab: 'more' });
     var item = function (go, icon, label, extra) { return '<a class="li" ' + (go[0] === '#' ? 'href="' + go + '"' : 'id="' + go + '"') + '>' + I(icon) + '<div class="main">' + label + '</div>' + (extra || '') + I('chev', 'chev') + '</a>'; };
     view.innerHTML = (premium() ? '<div class="upgrade-card" style="cursor:default">' + I('crown') + '<div class="grow"><b>You are PRO</b>All features unlocked. Thank you!</div></div>' :
-      '<div class="upgrade-card" data-go="#/premium">' + I('crown') + '<div class="grow"><b>Upgrade to PRO</b>Unlock all features</div><span class="go">' + I('chev') + '</span></div>') +
+      (promoBanner() || '<div class="upgrade-card" data-go="#/premium">' + I('crown') + '<div class="grow"><b>Upgrade to PRO</b>Unlock all features</div><span class="go">' + I('chev') + '</span></div>')) +
       '<div class="sec-title">Tools</div><div class="menu">' + item('#/reports', 'chart', 'Business dashboard') + item('#/expenses', 'wallet', 'Expenses') + (settings().docTypes.receipt === false ? '' : item('#/receipts', 'receipt', 'Receipts')) +
       item('#/items', 'box', 'Items') + item('#/templates/default', 'tpl', 'Templates') + '</div>' +
       '<div class="sec-title">Lists</div><div class="menu">' + item('#/taxes', 'percent', 'Taxes') + item('#/terms', 'calendar', 'Payment terms') +
@@ -1474,6 +1531,7 @@
     var s = settings(), P2 = premium();
     view.innerHTML = '<div class="card">' + field('Default currency', currencyButton('gs_cur', s.currency)) +
       field('Language', '<select id="gs_lang"><option value="en">English</option><option value="bn"' + (s.lang === 'bn' ? ' selected' : '') + '>বাংলা (Bangla)</option></select>') +
+      field('Appearance', '<select id="gs_theme">' + [['system', 'Same as phone'], ['light', 'Light'], ['dark', 'Dark']].map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === (s.theme || 'system') ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select>') +
       field('Date format', '<select id="gs_df">' + [['ymd', '2026-12-15'], ['dmy', '15/12/2026'], ['mdy', '12/15/2026'], ['long', '15 Dec 2026']].map(function (x) {
         return '<option value="' + x[0] + '"' + (x[0] === s.dateFmt ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select>') + '</div>' +
       '<div class="card"><h2>Your data</h2><div class="small muted">Everything is stored only on this phone. Make a backup file and keep it in Google Drive or email it to yourself.</div><br>' +
@@ -1484,6 +1542,7 @@
       '<button class="link-btn" id="gs_rest">Restore purchase</button>' +
       (P2 ? '' : '<div class="row" style="margin-top:8px"><input type="text" id="gs_code" placeholder="Promo code" autocomplete="off"><button class="btn ghost" style="flex:none" id="gs_codeBtn">Apply</button></div>') + '</div>';
     bindCurrencyButton('gs_cur', function (c) { s.currency = c; S.save(); });
+    $('#gs_theme').onchange = function (e) { s.theme = e.target.value; S.save(); applyTheme(); };
     $('#gs_lang').onchange = function (e) { s.lang = e.target.value; S.save(); location.reload(); };
     $('#gs_df').onchange = function (e) { s.dateFmt = e.target.value; S.save(); toast('Saved'); };
     $('#gs_backup').onclick = function () { shareTextFile('invoice-maker-backup-' + today() + '.json', S.exportJSON(), 'application/json'); };
@@ -1541,8 +1600,8 @@
     var bw = 22, gap = 50, ch = 140, svgw = 40 + months.length * gap;
     var bars = months.map(function (m, i) {
       var x = 30 + i * gap, h1 = Math.round(m.invoiced / max * ch), h2 = Math.round(m.paid / max * ch);
-      return '<rect x="' + x + '" y="' + (ch - h1 + 10) + '" width="' + bw / 1.1 + '" height="' + h1 + '" rx="3" fill="#C7D2FE"/>' +
-        '<rect x="' + (x + bw / 1.1 + 2) + '" y="' + (ch - h2 + 10) + '" width="' + bw / 1.1 + '" height="' + h2 + '" rx="3" fill="#2F54EB"/>' +
+      return '<rect x="' + x + '" y="' + (ch - h1 + 10) + '" width="' + bw / 1.1 + '" height="' + h1 + '" rx="3" fill="#A7DCCB"/>' +
+        '<rect x="' + (x + bw / 1.1 + 2) + '" y="' + (ch - h2 + 10) + '" width="' + bw / 1.1 + '" height="' + h2 + '" rx="3" fill="#0F8A6D"/>' +
         '<text x="' + (x + bw) + '" y="' + (ch + 28) + '" font-size="11" text-anchor="middle" fill="#6B7280">' + m.label + '</text>';
     }).join('');
     var top = C.topClients(docs.filter(function (d) { return C.inPeriod(d.date, period); }), repCur, 5);
@@ -1555,7 +1614,7 @@
       '<div class="stat"><div class="k">Overdue</div><div class="v" style="color:var(--red)">' + esc(money(tot.over, repCur)) + '</div></div>' +
       '<div class="stat" data-go="#/expenses"><div class="k">Expenses</div><div class="v" style="color:var(--amber)">' + esc(money(expTot, repCur)) + '</div></div>' +
       '<div class="stat"><div class="k">Profit (received − expenses)</div><div class="v">' + esc(money(tot.paid - expTot, repCur)) + '</div></div></div>' +
-      '<div class="card chart"><h2>Last 6 months</h2><svg viewBox="0 0 ' + svgw + ' ' + (ch + 36) + '">' + bars + '</svg><div class="legend"><span><i style="background:#C7D2FE"></i>Invoiced</span><span><i style="background:#2F54EB"></i>Received</span></div></div>' +
+      '<div class="card chart"><h2>Last 6 months</h2><svg viewBox="0 0 ' + svgw + ' ' + (ch + 36) + '">' + bars + '</svg><div class="legend"><span><i style="background:#A7DCCB"></i>Invoiced</span><span><i style="background:#0F8A6D"></i>Received</span></div></div>' +
       '<div class="card"><h2>Top clients</h2>' + (top.map(function (c) {
         return '<div class="opt-line"><span><b>' + esc(c.name) + '</b><div class="tiny">' + c.count + ' invoices' + (c.balance ? ' · owes ' + esc(money(c.balance, repCur)) : '') + '</div></span><b>' + esc(money(c.total, repCur)) + '</b></div>';
       }).join('') || '<div class="tiny">No invoices in this period.</div>') + '</div>' +
@@ -1586,14 +1645,18 @@
       ['premium_monthly', '1 Month', pr('premium_monthly', 'See price in Google Play'), 'Billed every month', ''],
       ['premium_lifetime', 'Lifetime', pr('premium_lifetime', 'See price in Google Play'), 'One-time payment, yours forever', '']
     ];
+    var of = activeOffer(); if (of) plan = 'premium_yearly';
     var feats = [['tpl', 'Massive professional templates (100+)'], ['palette', 'Highly customisable: colours, fonts, backgrounds'], ['doc', 'Unlimited invoices, estimates & receipts'],
                  ['share', 'No "Made with" line on your PDFs'], ['chart', 'Business reports & Excel export']];
     view.innerHTML = '<div class="pw"><div class="pw-top"><h2>Upgrade to <span class="pro-tag">PRO</span><br>for Unlimited Access</h2></div>' +
       '<ul class="pw-feats">' + feats.map(function (f) { return '<li><span class="fi">' + I(f[0]) + '</span>' + f[1] + '</li>'; }).join('') + '</ul>' +
       '<div class="tstrip" style="margin-bottom:14px">' + ['p02', 'g02', 'k04', 'r02', 'p06', 'g05', 'k06', 'c04'].map(function (id) { return thumb(id); }).join('') + '</div>' +
+      (of ? '<div class="promo" style="cursor:default"><div class="burst"><span>' + of.pct + '%<small>OFF</small></span></div><div class="pt"><b>Limited offer ends in</b>' + cdHTML() + '</div></div>' : '') +
       '<div id="plans">' + plans.map(function (p) {
-        return '<button class="plan' + (p[0] === plan ? ' on' : '') + '" data-plan="' + p[0] + '">' + (p[4] ? '<span class="ribbon">' + p[4] + '</span>' : '') +
-          '<div><b>' + p[1] + '</b><small>' + p[3] + '</small></div><div class="pr">' + esc(p[2]) + '</div></button>';
+        var promo = of && p[0] === 'premium_yearly';
+        var pp = promo ? (window.Billing.promoPrice('premium_yearly', of.tag) || (of.pct + '% off')) : '';
+        return '<button class="plan' + (p[0] === plan ? ' on' : '') + '" data-plan="' + p[0] + '">' + (promo ? '<span class="ribbon">' + of.pct + '% OFF</span>' : (p[4] ? '<span class="ribbon">' + p[4] + '</span>' : '')) +
+          '<div><b>' + p[1] + '</b><small>' + (promo ? 'Discount on the first year, then the regular price' : p[3]) + '</small></div><div class="pr">' + (promo ? '<s>' + esc(p[2]) + '</s>' + esc(pp) : esc(p[2])) + '</div></button>';
       }).join('') + '</div>' +
       '<div class="sec-title center" style="margin-top:10px">Enjoy unlimited PRO access</div>' +
       '<table class="cmp"><tr><th>Features</th><th>Free</th><th class="pro">PRO</th></tr>' +
@@ -1609,11 +1672,12 @@
     activateThumbs(view);
     var setCta = function () {
       var p = plans.find(function (x) { return x[0] === plan; });
-      $('#pw_buy').innerHTML = (plan === 'premium_yearly' ? 'Start free trial' : 'Continue') + '<small>' + esc(p[1] + ' · ' + p[2]) + '</small>';
+      var promoOn = of && plan === 'premium_yearly';
+      $('#pw_buy').innerHTML = (promoOn ? 'Claim discount' : (plan === 'premium_yearly' ? 'Start free trial' : 'Continue')) + '<small>' + esc(p[1] + ' · ' + p[2]) + '</small>';
     };
     $$('[data-plan]').forEach(function (b) { b.onclick = function () { plan = b.dataset.plan; $$('[data-plan]').forEach(function (x) { x.classList.toggle('on', x === b); }); setCta(); }; });
     setCta();
-    $('#pw_buy').onclick = function () { window.Billing.buy(plan).then(function () { toast('Thank you! Activating PRO…'); }).catch(function (e) { toast(e.message); }); };
+    $('#pw_buy').onclick = function () { window.Billing.buy(plan, of && plan === 'premium_yearly' ? of.tag : null).then(function () { toast('Thank you! Activating PRO…'); }).catch(function (e) { toast(e.message); }); };
     $('#pw_restore').onclick = function (e) { e.preventDefault(); window.Billing.restore().then(function () { toast(premium() ? 'PRO restored' : 'No purchase found'); renderPremium(); }).catch(function (er) { toast(er.message); }); };
   }
 
