@@ -131,6 +131,14 @@ window.I18N_BN = {
     'New user offer': 'নতুন ব্যবহারকারীর অফার', 'On your first year of PRO': 'PRO-এর প্রথম বছরে', 'Limited offer ends in': 'সীমিত অফার শেষ হবে', 'Get': 'নিন', 'OFF': 'ছাড়', 'Special discount for you': 'আপনার জন্য বিশেষ ছাড়', 'Claim discount →': 'ছাড় নিন →', 'Claim discount': 'ছাড় নিন',
     'No thanks': 'না, ধন্যবাদ', 'On the yearly PRO plan, for the first year.': 'বার্ষিক PRO প্ল্যানে, প্রথম বছরের জন্য।', 'Discount on the first year, then the regular price': 'প্রথম বছরে ছাড়, তারপর সাধারণ মূল্য',
     'Appearance': 'চেহারা', 'Same as phone': 'ফোনের মতো', 'Light': 'লাইট', 'Dark': 'ডার্ক',
+    'Brand Match': 'ব্র্যান্ড ম্যাচ', 'Match your invoices to your brand': 'আপনার ব্র্যান্ডের সঙ্গে ইনভয়েস মিলিয়ে নিন',
+    'Type your own business website. The app reads your logo, colours and font from it and suggests matching invoice designs.': 'আপনার নিজের ব্যবসার ওয়েবসাইট লিখুন। অ্যাপ সেখান থেকে আপনার লোগো, রং ও ফন্ট পড়ে মানানসই ইনভয়েস ডিজাইন দেখাবে।',
+    'Your business website': 'আপনার ব্যবসার ওয়েবসাইট', 'This is my own business, and I have the right to use its logo and name.': 'এটি আমার নিজের ব্যবসা, এবং এর লোগো ও নাম ব্যবহারের অধিকার আমার আছে।',
+    'Find my brand': 'আমার ব্র্যান্ড খুঁজুন', 'Reading your website…': 'আপনার ওয়েবসাইট পড়া হচ্ছে…', '1. Choose your logo': '১. লোগো বেছে নিন', '2. Choose your colour': '২. রং বেছে নিন', '3. Choose a design': '৩. ডিজাইন বেছে নিন',
+    'Keep my current logo': 'আমার বর্তমান লোগো রাখুন', 'Use this brand for my invoices': 'আমার ইনভয়েসে এই ব্র্যান্ড ব্যবহার করুন', 'Brand saved for new invoices': 'নতুন ইনভয়েসের জন্য ব্র্যান্ড সংরক্ষিত হয়েছে',
+    'Type your website address': 'আপনার ওয়েবসাইটের ঠিকানা লিখুন', 'Please confirm this is your own business': 'এটি আপনার নিজের ব্যবসা বলে নিশ্চিত করুন', 'Brand Match is a PRO feature': 'ব্র্যান্ড ম্যাচ একটি PRO ফিচার',
+    'Could not read that website. Check the address and your internet.': 'ওয়েবসাইটটি পড়া যায়নি। ঠিকানা ও ইন্টারনেট দেখুন।', 'No logo was found on that website. You can upload one in Business Settings.': 'ওয়েবসাইটে কোনো লোগো পাওয়া যায়নি। ব্যবসার সেটিংসে আপলোড করতে পারেন।',
+    'Needs an internet connection. Only for your own business: invoices must not be made in another company\'s name.': 'ইন্টারনেট সংযোগ লাগে। শুধু আপনার নিজের ব্যবসার জন্য: অন্য কোম্পানির নামে ইনভয়েস তৈরি করা যাবে না।',
     'English': 'English'
   },
   patterns: [

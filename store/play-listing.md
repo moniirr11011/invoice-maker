@@ -56,7 +56,7 @@ Invoiced, received, outstanding and overdue totals, a 6-month chart and your top
 
 ★ FREE vs PRO
 FREE: 12 templates, logo, signature, attachments, payments tracking, up to 5 documents per month.
-PRO: 100+ templates, custom colours, fonts and backgrounds, unlimited documents, no "Made with" line on PDFs, Excel export.
+PRO: 100+ templates, Brand Match (reads your logo and colours from your own website), custom colours, fonts and backgrounds, unlimited documents, no "Made with" line on PDFs, Excel export.
 Choose monthly, yearly (with a 7-day free trial) or a one-time lifetime purchase. Cancel any time in Google Play.
 
 ★ PRIVATE BY DESIGN
