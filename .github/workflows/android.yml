@@ -85,7 +85,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: invoice-maker-PHONE-INSTALL-apk-${{ github.run_number }}
-          path: android/app/build/outputs/apk/release/*.apk
+          path: android/app/build/outputs/apk/release/*signed*.apk
           if-no-files-found: error
 
       - name: Publish the APK at a public download link (no sign-in needed)
@@ -93,7 +93,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp android/app/build/outputs/apk/release/*.apk InvoiceMaker.apk
+          ls -la android/app/build/outputs/apk/release/
+          APK=$(ls android/app/build/outputs/apk/release/*signed*.apk 2>/dev/null | head -1)
+          if [ -z "$APK" ]; then APK=$(ls android/app/build/outputs/apk/release/*.apk | grep -v unsigned | head -1); fi
+          if [ -z "$APK" ]; then APK=$(ls android/app/build/outputs/apk/release/*.apk | head -1); fi
+          cp "$APK" InvoiceMaker.apk
           gh release delete latest --yes --cleanup-tag || true
           sleep 3
           gh release create latest InvoiceMaker.apk --title "Invoice Maker - test build ${{ github.run_number }}" --notes "Install this APK on an Android phone to test the app. Version 1.0.${{ github.run_number }}."
