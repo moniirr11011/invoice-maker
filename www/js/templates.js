@@ -292,7 +292,8 @@
     var m = function (v) { return C.formatMoney(v, cur); };
     var L = tpl.layout;
     var onColor = !!ON_COLOR[tpl.deco] && L !== 'S' && L !== 'V';
-    var title = { invoice: 'INVOICE', estimate: 'ESTIMATE', receipt: 'RECEIPT' }[doc.type] || 'INVOICE';
+    var estL = ctx.estimateLabel || 'Estimate';
+    var title = { invoice: 'INVOICE', estimate: estL.toUpperCase(), receipt: 'RECEIPT' }[doc.type] || 'INVOICE';
     if (L === 'M') title = title.toLowerCase();
     var status = C.displayStatus(doc);
     var anyTax = (doc.items || []).some(function (it) { return C.num(it.taxRate); });
@@ -312,7 +313,7 @@
     var bizBlock = '<div class="biz">' + logo + '<div class="bizname">' + esc(biz.name || 'Your Business') + '</div><div class="bizinfo">' + bizLines + '</div></div>';
     var titleBlock = '<div class="ttl">' + title + '</div>';
     var cl = doc.client || {};
-    var metaRows = [[doc.type === 'estimate' ? 'Estimate #' : (doc.type === 'receipt' ? 'Receipt #' : 'Invoice #'), doc.number], ['Date', C.formatDate(doc.date, df)]];
+    var metaRows = [[doc.type === 'estimate' ? estL + ' #' : (doc.type === 'receipt' ? 'Receipt #' : 'Invoice #'), doc.number], ['Date', C.formatDate(doc.date, df)]];
     if (doc.type === 'invoice') metaRows.push(['Due date', doc.terms === 'receipt' ? 'On receipt' : C.formatDate(doc.dueDate, df)]);
     if (doc.type === 'estimate' && doc.dueDate) metaRows.push(['Valid until', C.formatDate(doc.dueDate, df)]);
     if (doc.po) metaRows.push(['P.O. #', doc.po]);
@@ -326,7 +327,7 @@
     (doc.items || []).forEach(function (it, i) {
       var ld = t.lineDetail[i];
       var name = it.name || it.desc || 'Item';
-      var desc = it.name && it.desc ? '<div class="idesc">' + nl(it.desc) + '</div>' : '';
+      var desc = (it.name && it.desc ? '<div class="idesc">' + nl(it.desc) + '</div>' : '') + (it.code ? '<div class="idesc">HSN/SAC: ' + esc(it.code) + '</div>' : '');
       items += '<tr><td class="c-no">' + (i + 1) + '</td><td class="c-desc"><div class="iname">' + esc(name) + '</div>' + desc + '</td>' +
         '<td class="c-qty">' + C.num(it.qty) + (it.unit ? ' <span class="unit">' + esc(it.unit) + '</span>' : '') + '</td>' +
         '<td class="c-rate">' + m(it.rate) + '</td>' +
@@ -344,6 +345,7 @@
     if (t.itemTax) rows += '<div class="tr"><span>Tax</span><span>' + m(t.itemTax) + '</span></div>';
     t.taxLines.forEach(function (x) { rows += '<div class="tr"><span>' + esc(x.name) + ' (' + x.rate + '%)</span><span>' + m(x.amount) + '</span></div>'; });
     if (t.shipping) rows += '<div class="tr"><span>Shipping</span><span>' + m(t.shipping) + '</span></div>';
+    if (t.roundAdj) rows += '<div class="tr"><span>Round off</span><span>' + (t.roundAdj > 0 ? '+' : '-') + m(Math.abs(t.roundAdj)) + '</span></div>';
     rows += '<div class="tr total"><span>Total</span><span>' + m(t.total) + '</span></div>';
     if (doc.type === 'invoice') {
       if (t.paid) rows += '<div class="tr"><span>Paid</span><span>' + m(t.paid) + '</span></div>';

@@ -43,6 +43,14 @@ Simple, Classic, Professional, Colorful, Geometric and Creative designs. Change 
 • Make a receipt from a paid invoice
 • Send the PDF by WhatsApp, Gmail or any app, or a quick WhatsApp message with the balance
 
+★ ALSO INSIDE
+• English and Bangla (বাংলা) interface
+• Expense tracking and profit in the business dashboard
+• Product or service items with HSN/SAC codes
+• Saved tax rates and your own payment terms
+• Import clients from Excel (CSV) or vCard, export to Excel
+• Round off totals, upload a signature photo, download or print the PDF
+
 ★ REPORTS
 Invoiced, received, outstanding and overdue totals, a 6-month chart and your top clients. Export to Excel (CSV) for your accountant.
 

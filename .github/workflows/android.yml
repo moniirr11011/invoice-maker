@@ -8,6 +8,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -85,6 +87,16 @@ jobs:
           name: invoice-maker-PHONE-INSTALL-apk-${{ github.run_number }}
           path: android/app/build/outputs/apk/release/*.apk
           if-no-files-found: error
+
+      - name: Publish the APK at a public download link (no sign-in needed)
+        if: env.AAB_LABEL == 'for-google-play'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/release/*.apk InvoiceMaker.apk
+          gh release delete latest --yes --cleanup-tag || true
+          sleep 3
+          gh release create latest InvoiceMaker.apk --title "Invoice Maker - test build ${{ github.run_number }}" --notes "Install this APK on an Android phone to test the app. Version 1.0.${{ github.run_number }}."
 
       - name: Upload AAB (download it from this run's page)
         uses: actions/upload-artifact@v4

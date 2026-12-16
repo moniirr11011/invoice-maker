@@ -5,7 +5,7 @@
 
   function defaults() {
     return {
-      docs: [], clients: [], products: [], payMethods: [], signatures: [],
+      docs: [], clients: [], products: [], payMethods: [], signatures: [], expenses: [], taxRates: [],
       settings: {
         business: { name: '', email: '', phone: '', address: '', taxId: '', website: '', paymentInfo: '', logo: '' },
         currency: 'USD',
@@ -16,6 +16,10 @@
         notes: 'Thank you for your business.',
         termsText: '',
         dateFmt: 'ymd',
+        lang: 'en',
+        docTypes: { estimate: true, receipt: true },
+        estimateLabel: 'Estimate',
+        customTerms: [],
         style: { templateId: 's02', color: '', shading: 'none', font: '', sizes: { title: 'M', info: 'M', party: 'M' },
                  show: { logo: true, signature: true, stamp: true } },
         defaultPayMethods: [],
@@ -45,7 +49,7 @@
     try { data = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { data = null; }
     var d = defaults();
     if (data && typeof data === 'object') {
-      ['docs', 'clients', 'products', 'payMethods', 'signatures'].forEach(function (k) { d[k] = Array.isArray(data[k]) ? data[k] : []; });
+      ['docs', 'clients', 'products', 'payMethods', 'signatures', 'expenses', 'taxRates'].forEach(function (k) { d[k] = Array.isArray(data[k]) ? data[k] : []; });
       d.premium = !!data.premium;
       d.promo = data.promo || '';
       merge(d.settings, data.settings || {});

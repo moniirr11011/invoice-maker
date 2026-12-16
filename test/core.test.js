@@ -190,4 +190,13 @@ test('marked paid in full means balance 0', () => {
   assert.strictEqual(t.balance, 0);
 });
 
+test('round off total to a whole number', () => {
+  const a = C.calcTotals({ currency: 'USD', roundOff: true, items: [{ qty: 1, rate: 99.4 }] });
+  assert.strictEqual(a.total, 99); assert.strictEqual(a.roundAdj, -0.4);
+  const b = C.calcTotals({ currency: 'USD', roundOff: true, items: [{ qty: 1, rate: 99.5 }] });
+  assert.strictEqual(b.total, 100); assert.strictEqual(b.roundAdj, 0.5);
+  const c = C.calcTotals({ currency: 'USD', items: [{ qty: 1, rate: 99.4 }] });
+  assert.strictEqual(c.total, 99.4); assert.strictEqual(c.roundAdj, 0);
+});
+
 console.log('\nAll ' + passed + ' tests passed.');
