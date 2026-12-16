@@ -98,26 +98,29 @@
 
   // ---------- Limited-time discount (a real Play offer: IDs promo30 / promo50 on premium_yearly) ----------
   var OFFER_HOURS = 24, OFFER_REST_DAYS = 7;
-  function activeOffer() {
+  // A discount is shown only if Google Play can really give it (or the yearly plan is not loaded at all, e.g. in a test install).
+  function offerUsable(tag) { return !window.Billing.productLoaded('premium_yearly') || window.Billing.hasPromo('premium_yearly', tag); }
+  function timedOffer() {
     var o = db().offer;
-    if (!o || !o.start || premium()) return null;
-    if (Date.now() > o.start + OFFER_HOURS * 3600000) return null;
-    if (window.Billing.available() && !window.Billing.hasPromo('premium_yearly', o.tag)) return null; // never advertise a discount Play cannot give
-    return o;
+    return o && o.start && Date.now() <= o.start + OFFER_HOURS * 3600000 && offerUsable(o.tag) ? o : null;
+  }
+  // Always-on 30% first-year offer for free users; a 24-hour 50% offer after they look at PRO and leave.
+  function activeOffer() {
+    if (premium()) return null;
+    return timedOffer() || (offerUsable('promo30') ? { tag: 'promo30', pct: 30 } : null);
   }
   function maybeStartOffer() {
-    if (premium() || activeOffer()) return false;
+    if (premium() || timedOffer()) return false;
     var d = db(), prev = d.offer;
-    if (prev && prev.start && Date.now() < prev.start + (OFFER_HOURS + OFFER_REST_DAYS * 24) * 3600000) return false; // rest period between offers
-    var pct = prev && prev.count ? 50 : 30, tag = 'promo' + pct;
-    if (window.Billing.available() && !window.Billing.hasPromo('premium_yearly', tag)) return false;
-    d.offer = { tag: tag, pct: pct, start: Date.now(), count: (prev && prev.count || 0) + 1 }; S.save();
+    if (prev && prev.start && Date.now() < prev.start + (OFFER_HOURS + OFFER_REST_DAYS * 24) * 3600000) return false; // rest period between timed offers
+    if (!offerUsable('promo50')) return false;
+    d.offer = { tag: 'promo50', pct: 50, start: Date.now(), count: (prev && prev.count || 0) + 1 }; S.save();
     return true;
   }
   function cdHTML(cls) { return '<span class="cd' + (cls ? ' ' + cls : '') + '" data-cd><i>--</i>:<i>--</i>:<i>--</i></span>'; }
   function tickCountdown() {
     var o = activeOffer(), els = $$('[data-cd]'); if (!els.length) return;
-    if (!o) { if (db().offer && !premium()) route(); return; }
+    if (!o || !o.start) { route(); return; }
     var left = Math.max(0, Math.floor((o.start + OFFER_HOURS * 3600000 - Date.now()) / 1000));
     var p2 = function (n) { return ('0' + n).slice(-2); };
     var parts = [p2(Math.floor(left / 3600)), p2(Math.floor(left % 3600 / 60)), p2(left % 60)];
@@ -126,10 +129,10 @@
   setInterval(tickCountdown, 1000);
   function promoBanner() {
     var o = activeOffer(); if (!o) return '';
-    return '<div class="promo" data-go="#/premium"><div class="burst"><span>' + o.pct + '%<small>OFF</small></span></div><div class="pt"><b>Limited offer ends in</b>' + cdHTML() + '</div><button class="get">Get</button></div>';
+    return '<div class="promo" data-go="#/premium"><div class="burst"><span>' + o.pct + '%<small>OFF</small></span></div><div class="pt">' + (o.start ? '<b>Limited offer ends in</b>' + cdHTML() : '<b>New user offer</b><span class="small">On your first year of PRO</span>') + '</div><button class="get">Get</button></div>';
   }
   function offerPopup() {
-    var o = activeOffer(); if (!o) return;
+    var o = timedOffer(); if (!o) return;
     openSheet('<h3>Special discount for you</h3><div class="ticket"><span class="notr">' + o.pct + '% OFF</span></div>' + cdHTML('big') +
       '<p class="center muted small" style="margin:-6px 0 12px">On the yearly PRO plan, for the first year.</p>' +
       '<button class="btn gold block" id="of_go">Claim discount →</button><button class="link-btn" id="of_no" style="display:block;margin:8px auto 0;color:var(--ink-3)">No thanks</button>', function () {
@@ -1651,7 +1654,7 @@
     view.innerHTML = '<div class="pw"><div class="pw-top"><h2>Upgrade to <span class="pro-tag">PRO</span><br>for Unlimited Access</h2></div>' +
       '<ul class="pw-feats">' + feats.map(function (f) { return '<li><span class="fi">' + I(f[0]) + '</span>' + f[1] + '</li>'; }).join('') + '</ul>' +
       '<div class="tstrip" style="margin-bottom:14px">' + ['p02', 'g02', 'k04', 'r02', 'p06', 'g05', 'k06', 'c04'].map(function (id) { return thumb(id); }).join('') + '</div>' +
-      (of ? '<div class="promo" style="cursor:default"><div class="burst"><span>' + of.pct + '%<small>OFF</small></span></div><div class="pt"><b>Limited offer ends in</b>' + cdHTML() + '</div></div>' : '') +
+      (of ? '<div class="promo" style="cursor:default"><div class="burst"><span>' + of.pct + '%<small>OFF</small></span></div><div class="pt">' + (of.start ? '<b>Limited offer ends in</b>' + cdHTML() : '<b>New user offer</b><span class="small">On your first year of PRO</span>') + '</div></div>' : '') +
       '<div id="plans">' + plans.map(function (p) {
         var promo = of && p[0] === 'premium_yearly';
         var pp = promo ? (window.Billing.promoPrice('premium_yearly', of.tag) || (of.pct + '% off')) : '';

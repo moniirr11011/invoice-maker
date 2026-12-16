@@ -85,7 +85,7 @@
 
   window.Billing = {
     PRODUCTS: PRODUCTS, buy: buy, restore: restore, manage: manage, price: price, hasTrial: hasTrial,
-    hasPromo: function (id, tag) { return !!promoOffer(id, tag); }, promoPrice: promoPrice,
+    hasPromo: function (id, tag) { return !!promoOffer(id, tag); }, productLoaded: function (id) { return offers(id).length > 0; }, promoPrice: promoPrice,
     available: function () { return !!store && ready; },
     onChange: function (f) { listeners.push(f); }
   };
